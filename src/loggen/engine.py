@@ -138,11 +138,9 @@ class App:
                 self._active.add(task)
             await asyncio.sleep(self.rng.uniform(float(iv.get("min", 300)), float(iv.get("max", 900))))
 
-    async def _run_safe(self, sc, overrides=None):
+    async def _run_safe(self, sc):
         try:
-            return await self.runner.run(sc, overrides)
-        except asyncio.CancelledError:
-            raise
+            await self.runner.run(sc)
         except Exception:  # noqa: BLE001
             log.exception("scenario %s failed", sc.name)
 

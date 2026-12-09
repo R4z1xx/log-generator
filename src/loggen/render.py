@@ -103,10 +103,6 @@ def xml_escape(v: Any) -> str:
     return escape("" if v is None else str(v))
 
 
-def attr_escape(v: Any) -> str:
-    return escape("" if v is None else str(v), {"'": "&apos;", '"': "&quot;"})
-
-
 class Helpers:
     """Functions exposed to templates and scenario expressions."""
 
@@ -459,9 +455,6 @@ def _filters() -> dict[str, Any]:
     def ts(dt: datetime, fmt: str) -> str:
         return dt.strftime(fmt)
 
-    def utc(dt: datetime) -> datetime:
-        return dt.astimezone(timezone.utc)
-
     def win_ts(dt: datetime) -> str:  # 2026-12-07T10:22:31.1234567Z
         u = dt.astimezone(timezone.utc)
         return u.strftime("%Y-%m-%dT%H:%M:%S.") + f"{u.microsecond:06d}0Z"
@@ -503,7 +496,7 @@ def _filters() -> dict[str, Any]:
     def b64utf16(s: str) -> str:  # PowerShell -EncodedCommand
         return base64.b64encode(str(s).encode("utf-16-le")).decode()
 
-    return {"b64utf16": b64utf16, "x": xml_escape, "xa": attr_escape, "ts": ts, "utc": utc, "win_ts": win_ts,
+    return {"b64utf16": b64utf16, "x": xml_escape, "ts": ts, "win_ts": win_ts,
             "sysmon_ts": sysmon_ts, "epoch": epoch, "epoch_ms": epoch_ms, "epoch_ns": epoch_ns,
             "tzoffset": tzoffset, "isoz": isoz, "json": to_json, "from_json": json.loads, "prune": prune}
 

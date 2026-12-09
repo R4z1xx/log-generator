@@ -24,18 +24,16 @@ class Output:
     def __init__(self, cfg: dict, source_defaults: Callable[[str, str], str]):
         self.name: str = cfg.get("name") or self.kind
         self.patterns: list[str] = list(cfg.get("sources") or ["*"])
-        self.exclude: list[str] = list(cfg.get("exclude_sources") or [])
         self.format: str = cfg.get("format", "auto")
         if self.format != "auto" and self.format not in FORMATTERS:
             raise ConfigError(f"output {self.name}: unknown format {self.format}")
         self._source_default = source_defaults
-        self.queue: asyncio.Queue[Event] = asyncio.Queue(maxsize=int(cfg.get("queue_size", 50_000)))
+        self.queue: asyncio.Queue[Event] = asyncio.Queue(maxsize=50_000)
         self.sent = 0
         self.dropped = 0
 
     def accepts(self, source: str) -> bool:
-        return any(fnmatch.fnmatch(source, p) for p in self.patterns) and not any(
-            fnmatch.fnmatch(source, p) for p in self.exclude)
+        return any(fnmatch.fnmatch(source, p) for p in self.patterns)
 
     def render(self, ev: Event) -> str:
         fmt = self.format if self.format != "auto" else self._source_default(ev.source, self.kind)
@@ -172,8 +170,6 @@ class SyslogOutput(Output):
         if self.framing not in ("newline", "octet"):
             raise ConfigError(f"output {self.name}: framing must be newline or octet")
         self.ca_file = cfg.get("ca_file")
-        self.verify = bool(cfg.get("verify", True))
-        self.max_udp = int(cfg.get("max_udp_size", 65000))
         self._writer: asyncio.StreamWriter | None = None
         self._udp: socket.socket | None = None
         self._addr: tuple | None = None
@@ -181,7 +177,7 @@ class SyslogOutput(Output):
     def _frame(self, msg: str) -> bytes:
         b = msg.encode("utf-8", "replace")
         if self.protocol == "udp":
-            return b[: self.max_udp]
+            return b[:65000]
         if self.framing == "octet":
             return str(len(b)).encode() + b" " + b
         return b.replace(b"\n", b" ") + b"\n"
@@ -200,9 +196,6 @@ class SyslogOutput(Output):
                     ctx = None
                     if self.protocol == "tls":
                         ctx = ssl.create_default_context(cafile=self.ca_file)
-                        if not self.verify:
-                            ctx.check_hostname = False
-                            ctx.verify_mode = ssl.CERT_NONE
                     _, self._writer = await asyncio.wait_for(
                         asyncio.open_connection(self.host, self.port, ssl=ctx), timeout=10)
                 log.info("output %s: connected to %s://%s:%d", self.name, self.protocol, self.host, self.port)

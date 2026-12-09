@@ -11,7 +11,7 @@ SAMPLE = [
 
 
 def _records():
-    ds = Dataset(name="t", files=[])
+    ds = Dataset(name="t", url="")
     return [r for r in (_parse_line(line, ds) for line in SAMPLE) if r]
 
 

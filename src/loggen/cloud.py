@@ -87,28 +87,6 @@ _AWS_PREFIXES = {"eu-west-3": ["13.36.", "15.237.", "35.180."], "eu-west-1": ["3
                  "us-east-1": ["3.84.", "54.144.", "44.192."], "eu-central-1": ["3.120.", "18.184."]}
 _AWS_REGION_CC = {"eu-west-3": "FR", "eu-west-1": "IE", "us-east-1": "US", "eu-central-1": "DE"}
 
-# Well-known first-party Entra application IDs (public, the same in every tenant)
-ENTRA_APPS = {
-    "Office 365 Exchange Online": "00000002-0000-0ff1-ce00-000000000000",
-    "Office 365 SharePoint Online": "00000003-0000-0ff1-ce00-000000000000",
-    "Microsoft Teams": "1fec8e78-bce4-4aaf-ab1b-5451cc387264",
-    "OfficeHome": "4765445b-32c6-49b0-83e6-1d93765276ca",
-    "Microsoft Office": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
-    "Azure Portal": "c44b4083-3bb0-49c1-b47d-974e53cbdf3c",
-    "Microsoft Azure CLI": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
-    "Microsoft Azure PowerShell": "1950a258-227b-4e31-a9cf-717495945fc2",
-    "OneDrive SyncEngine": "ab9b8c07-8f02-4f72-87fa-80105867a763",
-    "Microsoft Authentication Broker": "29d9ed98-a469-4536-ade2-f981bc1d605e",
-    "Microsoft Outlook": "5d661950-3475-41cd-a2c3-d671a3162bc1",
-}
-ENTRA_RESOURCES = {
-    "Office 365 Exchange Online": "00000002-0000-0ff1-ce00-000000000000",
-    "Office 365 SharePoint Online": "00000003-0000-0ff1-ce00-000000000000",
-    "Microsoft Graph": "00000003-0000-0000-c000-000000000000",
-    "Windows Azure Service Management API": "797f4846-ba00-4fd7-ba43-dac1f8f63013",
-    "Microsoft Teams Services": "cc15fd57-2c6c-4117-a88c-83b1d56b4bbe",
-}
-
 
 class Cloud:
     def __init__(self, data: dict[str, Any] | None, seed: int, code: str, domain: str, email_domain: str):
@@ -123,7 +101,6 @@ class Cloud:
         self.aws_permission_sets: dict[str, list[str]] = aws.get("permission_sets") or {
             "IT": ["AdministratorAccess", "ReadOnlyAccess"], "Engineering": ["PowerUserAccess", "ReadOnlyAccess"],
             "Finance": ["Billing"]}
-        self.aws_iam_users: list[str] = list(aws.get("iam_users") or ["aws-breakglass", "svc-terraform", "svc-backup-s3"])
         accounts = aws.get("accounts") or [{"name": f"{code_l}-prod", "env": "prod", "regions": ["eu-west-3", "eu-west-1"]},
                                            {"name": f"{code_l}-dev", "env": "dev", "regions": ["eu-west-3"]},
                                            {"name": f"{code_l}-security", "env": "security", "regions": ["eu-west-3"]}]
@@ -175,7 +152,6 @@ class Cloud:
         self.tenant_id = stable_uuid(f"{k}:azure:tenant")
         self.tenant_domain = m365.get("tenant_domain", f"{code_l}.onmicrosoft.com")
         self.email_domain = email_domain
-        self.azure_location = az.get("location", "francecentral")
         self.azure_access: list[str] = list(az.get("access") or ["IT"])
         subs = az.get("subscriptions") or [{"name": f"{code.upper()}-Production", "env": "prod"},
                                            {"name": f"{code.upper()}-Development", "env": "dev"}]

@@ -15,7 +15,6 @@ from xml.sax.saxutils import escape
 
 from .timeutil import parse_iso
 
-NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 _COMPUTER_RE = re.compile(r"<Computer>([^<]*)</Computer>")
 _PROVIDER_RE = re.compile(r"<Provider Name=['\"]([^'\"]+)['\"]")
 

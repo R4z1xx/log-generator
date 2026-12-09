@@ -107,7 +107,6 @@ cloud:
       IT: [AdministratorAccess, ReadOnlyAccess]
       Engineering: [PowerUserAccess, ReadOnlyAccess]
       Finance: [Billing]
-    iam_users: [aws-breakglass, svc-terraform, svc-backup-s3]   # long-term access keys (break-glass, CI)
   gcp:
     access: [IT, Engineering]      # departments working in GCP
     projects:                      # a random suffix is appended unless exact_id: true
@@ -115,7 +114,6 @@ cloud:
       - {id: '{code}-data', env: prod, region: europe-west1}
       - {id: '{code}-dev', env: dev, region: europe-west9}
   azure:
-    location: francecentral
     access: [IT]                   # departments managing Azure resources
     subscriptions:
       - {name: '{CODE}-Production', env: prod}

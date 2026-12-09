@@ -9,6 +9,7 @@ Two transforms make replayed data useful for live detection:
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import logging
@@ -57,18 +58,15 @@ IPV4_RE = re.compile(r"^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$")
 @dataclass
 class Dataset:
     name: str
-    files: list[dict]
+    url: str
     format: str = "xml"  # xml | json
     description: str = ""
     mitre: list[str] = field(default_factory=list)
     event_ids: list[int] = field(default_factory=list)
     channels: list[str] = field(default_factory=list)
     exclude_regex: str | None = DEFAULT_EXCLUDE
-    include_regex: str | None = None
     max_events: int = 2000
     timestamp_field: str = "@timestamp"
-    source: str | None = None  # force a source instead of routing by channel
-    domains: dict[str, str] = field(default_factory=dict)  # extra literal domain rewrites
 
     def cache_dir(self, cache: str | Path) -> Path:
         return Path(cache) / "datasets" / self.name
@@ -81,19 +79,17 @@ def load_datasets(path: str | Path) -> dict[str, Dataset]:
     raw = load_yaml(p) or {}
     out: dict[str, Dataset] = {}
     for name, d in (raw.get("datasets") or {}).items():
-        files = d.get("files") or ([{"url": d["url"]}] if d.get("url") else [])
-        if not files:
-            raise ConfigError(f"dataset {name}: needs url or files")
+        if not d.get("url"):
+            raise ConfigError(f"dataset {name}: needs url")
         fmt = d.get("format", "xml")
         if fmt not in ("xml", "json"):
             raise ConfigError(f"dataset {name}: format must be xml or json")
         out[name] = Dataset(
-            name=name, files=files, format=fmt, description=d.get("description", ""),
+            name=name, url=d["url"], format=fmt, description=d.get("description", ""),
             mitre=list(d.get("mitre") or []), event_ids=[int(x) for x in d.get("event_ids") or []],
             channels=[str(c).lower() for c in d.get("channels") or []],
-            exclude_regex=d.get("exclude_regex", DEFAULT_EXCLUDE), include_regex=d.get("include_regex"),
-            max_events=int(d.get("max_events", 2000)), timestamp_field=d.get("timestamp_field", "@timestamp"),
-            source=d.get("source"), domains=dict(d.get("domains") or {}),
+            exclude_regex=d.get("exclude_regex", DEFAULT_EXCLUDE), max_events=int(d.get("max_events", 2000)),
+            timestamp_field=d.get("timestamp_field", "@timestamp"),
         )
     return out
 
@@ -127,21 +123,18 @@ def fetch(ds: Dataset, cache: str | Path, force: bool = False) -> None:
     if d.exists():
         shutil.rmtree(d)
     d.mkdir(parents=True)
-    for i, f in enumerate(ds.files):
-        url = f["url"]
-        name = f.get("name") or f"{i:02d}-" + Path(url.split("?")[0]).name
-        dest = d / name
-        log.info("fetching %s -> %s", url, dest)
-        _download(url, dest)
-        if zipfile.is_zipfile(dest):
-            with zipfile.ZipFile(dest) as z:
-                for member in z.infolist():
-                    base = Path(member.filename).name  # flatten, avoids path traversal
-                    if member.is_dir() or not base or base.startswith("."):
-                        continue
-                    with z.open(member) as src, open(d / f"{i:02d}-{base}", "wb") as out:
-                        shutil.copyfileobj(src, out)
-            dest.unlink()
+    dest = d / Path(ds.url.split("?")[0]).name
+    log.info("fetching %s -> %s", ds.url, dest)
+    _download(ds.url, dest)
+    if zipfile.is_zipfile(dest):
+        with zipfile.ZipFile(dest) as z:
+            for member in z.infolist():
+                base = Path(member.filename).name  # flatten, avoids path traversal
+                if member.is_dir() or not base or base.startswith("."):
+                    continue
+                with z.open(member) as src, open(d / base, "wb") as out:
+                    shutil.copyfileobj(src, out)
+        dest.unlink()
     marker.write_text(datetime.now(timezone.utc).isoformat())
 
 
@@ -201,15 +194,12 @@ def _parse_line(line: str, ds: Dataset) -> Record | None:
 
 def load_records(ds: Dataset, files: Iterable[Path]) -> list[Record]:
     excl = re.compile(ds.exclude_regex, re.I) if ds.exclude_regex else None
-    incl = re.compile(ds.include_regex, re.I) if ds.include_regex else None
     ids = set(ds.event_ids)
     recs: list[Record] = []
     for f in files:
         with open(f, encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 if excl and excl.search(line):
-                    continue
-                if incl and not incl.search(line):
                     continue
                 r = _parse_line(line, ds)
                 if r is None:
@@ -264,7 +254,7 @@ class EntityMap:
         pool = self.inv.users_where(service=False)
         return pool[_stable_index(self.salt, "user:" + name, len(pool))]
 
-    def build(self, records: list[Record], extra_domains: dict[str, str] | None = None) -> None:
+    def build(self, records: list[Record]) -> None:
         computers = Counter(r.computer.lower() for r in records if r.computer)
         host_ips: dict[str, str] = {}
         hostnames: set[str] = set(computers)
@@ -357,8 +347,6 @@ class EntityMap:
             lit[u] = target.sam
         for ip, new in self.ips.items():
             lit[ip] = new
-        for k, v in (extra_domains or {}).items():
-            lit[k.lower()] = v
         self.literals = {k: v for k, v in lit.items() if k}
         self.exact = {k for k in exact if k in self.literals}
 
@@ -375,10 +363,7 @@ class EntityMap:
                 return table[k]
             return _case_like(m.group(1), table[k])
 
-        def rewrite(s: str) -> str:
-            return rx.sub(sub, s)
-
-        return rewrite
+        return functools.partial(rx.sub, sub)
 
 
 def _is_private(ip: str) -> bool:
@@ -430,9 +415,7 @@ class Replayer:
             log.info("dataset %s: %d events loaded", name, len(self._records[name]))
         return self._records[name]
 
-    def _source_for(self, ds: Dataset, r: Record) -> str:
-        if ds.source:
-            return ds.source
+    def _source_for(self, r: Record) -> str:
         src = CHANNEL_SOURCES.get(r.channel.lower(), "windows_other")
         return src if src in self.known_sources else "windows_other"
 
@@ -445,7 +428,7 @@ class Replayer:
         times = schedule(recs, start, float(max_gap if max_gap is not None else rcfg.get("max_gap", 5.0)),
                          float(speed if speed is not None else rcfg.get("speed", 1.0)))
         em = EntityMap(self.inv, salt=f"{self.inv.seed}", pins=pins)
-        em.build(recs, ds.domains)
+        em.build(recs)
         rewrite = em.rewriter()
         events: list[Event] = []
         for r, t in zip(recs, times):
@@ -464,7 +447,7 @@ class Replayer:
                     pass
             lvl = r.system.get("Level", "4")
             sev = {"1": "crit", "2": "err", "3": "warning"}.get(lvl, "info")
-            events.append(Event(source=self._source_for(ds, r), body=body, ts=t, host=host,
+            events.append(Event(source=self._source_for(r), body=body, ts=t, host=host,
                                 app=r.system.get("SourceName") or None, facility=13,
                                 severity=SEVERITIES[sev]))
         return events

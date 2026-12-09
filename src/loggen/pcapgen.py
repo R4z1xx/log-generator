@@ -220,12 +220,8 @@ def build_from_spec(flows: list[dict], rng: random.Random) -> FlowBuilder:
         kind = f.pop("kind")
         repeat = int(f.pop("repeat", 1))
         for _ in range(repeat):
-            if kind == "http":
-                fb.http(**f)
-            elif kind == "dns":
-                fb.dns(**f)
-            elif kind == "tls":
-                fb.tls(**f)
+            if kind in ("http", "dns", "tls"):
+                getattr(fb, kind)(**f)
             elif kind == "smb":
                 users = f.pop("user")
                 for u in users if isinstance(users, (list, tuple)) else [users]:  # list -> one session per account
