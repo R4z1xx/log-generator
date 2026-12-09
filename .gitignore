@@ -11,5 +11,4 @@ __pycache__/
 *.egg-info/
 build/
 
-# GitHub wiki pages, published to the separate <repo>.wiki.git repository
 /wiki/

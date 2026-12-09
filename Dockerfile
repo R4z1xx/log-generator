@@ -23,7 +23,7 @@ RUN LOGGEN_CACHE=/tmp/cache LOGGEN_STATE=/tmp/state LOGGEN_PCAP_DIR=/tmp/pcap LO
 # ---- runtime
 FROM base AS runtime
 LABEL org.opencontainers.image.title="loggen" \
-      org.opencontainers.image.description="Synthetic enterprise log generator for SIEM detection testing"
+      org.opencontainers.image.description="Synthetic enterprise log generator for Detection Engineering purposes"
 RUN groupadd --system --gid 10001 loggen && useradd --system --uid 10001 --gid loggen --home /app loggen \
  && mkdir -p /data/cache /data/state /data/pcap /var/log/loggen /sink && chown -R loggen:loggen /data /var/log/loggen /sink
 COPY --chown=loggen:loggen config ./config

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "loggen"
 version = "1.0.0"
-description = "Continuous synthetic enterprise log generator (benign baseline + replayed attacks) in native vendor formats"
+description = "Synthetic enterprise log generator for Detection Engineering purposes"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
