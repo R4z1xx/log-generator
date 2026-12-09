@@ -168,15 +168,13 @@ class Inventory:
         self.cloud = Cloud(data.get("cloud"), self.seed, self.code, self.domain, self.email_domain)
 
         self.by_name = {h.name.lower(): h for h in self.hosts}
-        self.by_ip = {h.ip: h for h in self.hosts}
         self.by_sam = {u.sam.lower(): u for u in self.users}
 
     # ------------------------------------------------------------------ builders
     def _alloc_ip(self, net_name: str, rng: random.Random) -> str:
         net = self.networks[net_name]
-        hosts = list(net.hosts()) if net.num_addresses <= 65536 else None
         for _ in range(10_000):
-            ip = str(rng.choice(hosts)) if hosts else str(net.network_address + rng.randint(1, net.num_addresses - 2))
+            ip = str(net.network_address + 1 + rng.randrange(net.num_addresses - 2))
             if ip not in self._used_ips and not ip.endswith(".1"):
                 return ip
         raise ConfigError(f"network {net_name} exhausted")
