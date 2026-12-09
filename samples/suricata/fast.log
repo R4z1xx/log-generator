@@ -1,0 +1,55 @@
+03/10/2026-08:30:14.212902  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.176:53871 -> 10.10.10.20:445
+03/10/2026-08:30:14.234779  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.21.176:53871
+03/10/2026-08:30:14.241760  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.176:53871 -> 10.10.10.20:445
+03/10/2026-08:30:06.544777  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.157:55758 -> 10.10.10.20:445
+03/10/2026-08:30:06.577664  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.157:55758
+03/10/2026-08:30:06.595920  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.157:55758 -> 10.10.10.20:445
+03/10/2026-08:30:22.327795  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.158:62316 -> 10.10.10.20:445
+03/10/2026-08:30:22.350020  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.158:62316
+03/10/2026-08:30:22.373708  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.158:62316 -> 10.10.10.20:445
+03/10/2026-08:31:01.709844  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.100:61171 -> 10.10.10.20:445
+03/10/2026-08:31:01.719121  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.100:61171
+03/10/2026-08:31:01.739508  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.100:61171 -> 10.10.10.20:445
+03/10/2026-08:31:09.521723  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.226:65157 -> 10.10.10.20:445
+03/10/2026-08:31:09.545438  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.226:65157
+03/10/2026-08:31:09.560276  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.226:65157 -> 10.10.10.20:445
+03/10/2026-08:31:19.357527  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.184:64073 -> 10.10.10.20:445
+03/10/2026-08:31:19.378382  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.184:64073
+03/10/2026-08:31:19.404839  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.184:64073 -> 10.10.10.20:445
+03/10/2026-08:31:28.597542  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.162:60013 -> 10.10.10.20:445
+03/10/2026-08:31:28.628490  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.20.162:60013
+03/10/2026-08:31:28.659376  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.162:60013 -> 10.10.10.20:445
+03/10/2026-08:31:38.778242  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.220:57419 -> 10.10.10.20:445
+03/10/2026-08:31:38.793187  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.21.220:57419
+03/10/2026-08:31:38.798952  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.220:57419 -> 10.10.10.20:445
+03/10/2026-08:31:43.723475  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.28:54497 -> 10.10.10.20:445
+03/10/2026-08:31:43.736924  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.21.28:54497
+03/10/2026-08:31:43.749427  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.28:54497 -> 10.10.10.20:445
+03/10/2026-08:32:14.140515  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.201:63739 -> 10.10.10.20:445
+03/10/2026-08:32:14.161437  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.21.201:63739
+03/10/2026-08:32:14.195066  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.201:63739 -> 10.10.10.20:445
+03/10/2026-08:32:16.804021  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.223:58445 -> 10.10.10.20:445
+03/10/2026-08:32:16.819847  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.20:445 -> 10.10.21.223:58445
+03/10/2026-08:32:16.842624  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.21.223:58445 -> 10.10.10.20:445
+03/10/2026-08:37:00.709553  [**] [1:2008538:10] ET SCAN Sqlmap SQL Injection Scan [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 6.60.7.205:52833 -> 172.16.10.20:80
+03/10/2026-08:37:00.709553  [**] [1:2049400:1] ET WEB_SERVER /etc/passwd Detected in URI [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 6.60.7.205:52833 -> 172.16.10.20:80
+03/10/2026-08:37:00.406025  [**] [1:2008538:10] ET SCAN Sqlmap SQL Injection Scan [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 6.60.7.205:60037 -> 172.16.10.20:80
+03/10/2026-08:43:00.952068  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.162:55419 -> 10.10.10.11:445
+03/10/2026-08:41:00.028223  [**] [1:2042936:3] ET DYN_DNS DYNAMIC_DNS Query to a *.duckdns .org Domain [**] [Classification: Potentially Bad Traffic] [Priority: 2] {UDP} 10.10.21.252:51073 -> 10.10.10.10:53
+03/10/2026-08:41:00.028223  [**] [1:2022918:5] ET DYN_DNS DYNAMIC_DNS Query to *.duckdns. Domain [**] [Classification: Misc activity] [Priority: 3] {UDP} 10.10.21.252:51073 -> 10.10.10.10:53
+03/10/2026-08:43:00.969613  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.11:445 -> 10.10.20.162:55419
+03/10/2026-08:43:00.981698  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.162:55419 -> 10.10.10.11:445
+03/10/2026-08:41:00.009362  [**] [1:2042936:3] ET DYN_DNS DYNAMIC_DNS Query to a *.duckdns .org Domain [**] [Classification: Potentially Bad Traffic] [Priority: 2] {UDP} 10.10.21.252:61580 -> 10.10.10.10:53
+03/10/2026-08:41:00.009362  [**] [1:2022918:5] ET DYN_DNS DYNAMIC_DNS Query to *.duckdns. Domain [**] [Classification: Misc activity] [Priority: 3] {UDP} 10.10.21.252:61580 -> 10.10.10.10:53
+03/10/2026-08:45:00.068650  [**] [1:2067085:1] ET INFO NTLM Session Setup Request - Negotiate [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.214:60298 -> 10.10.10.25:445
+03/10/2026-08:45:00.094473  [**] [1:2067086:1] ET INFO NTLMv1 Session Setup Response - Challenge [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.10.25:445 -> 10.10.20.214:60298
+03/10/2026-08:45:00.120058  [**] [1:2067087:1] ET INFO NTLM Session Setup Request - Auth [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.214:60298 -> 10.10.10.25:445
+03/10/2026-08:45:00.325376  [**] [1:2025701:2] ET INFO SMB2 NT Create AndX Request For an Executable File [**] [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 10.10.20.214:60298 -> 10.10.10.25:445
+03/10/2026-08:41:00.050269  [**] [1:2042936:3] ET DYN_DNS DYNAMIC_DNS Query to a *.duckdns .org Domain [**] [Classification: Potentially Bad Traffic] [Priority: 2] {UDP} 10.10.21.252:59306 -> 10.10.10.10:53
+03/10/2026-08:41:00.050269  [**] [1:2022918:5] ET DYN_DNS DYNAMIC_DNS Query to *.duckdns. Domain [**] [Classification: Misc activity] [Priority: 3] {UDP} 10.10.21.252:59306 -> 10.10.10.10:53
+03/10/2026-08:45:00.413705  [**] [1:2010781:4] ET INFO PsExec service created [**] [Classification: A suspicious filename was detected] [Priority: 2] {TCP} 10.10.20.214:60298 -> 10.10.10.25:445
+03/10/2026-08:39:00.116126  [**] [1:2032162:3] ET INFO PS1 Powershell File Request [**] [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 10.10.20.165:63652 -> 80.64.26.156:80
+03/10/2026-08:39:00.116126  [**] [1:2033355:1] ET INFO Windows Powershell User-Agent Usage [**] [Classification: Not Suspicious Traffic] [Priority: 3] {TCP} 10.10.20.165:63652 -> 80.64.26.156:80
+03/10/2026-08:39:00.116126  [**] [1:2071744:1] ET INFO Observed WindowsPowerShell/5.1 User Agent Usage [**] [Classification: Misc activity] [Priority: 3] {TCP} 10.10.20.165:63652 -> 80.64.26.156:80
+03/10/2026-08:39:00.141837  [**] [1:2062885:1] ET HUNTING HTTP Response Containing Base64-Encoded and Compressed Powershell Payload Keywords [**] [Classification: A Network Trojan was detected] [Priority: 1] {TCP} 80.64.26.156:80 -> 10.10.20.165:63652
+03/10/2026-08:39:00.141837  [**] [1:2062888:1] ET HUNTING HTTP Response Containing Base64-Encoded Powershell Payload Keywords [**] [Classification: A Network Trojan was detected] [Priority: 1] {TCP} 80.64.26.156:80 -> 10.10.20.165:63652

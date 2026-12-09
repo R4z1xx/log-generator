@@ -1,0 +1,1094 @@
+[
+  {
+    "timestamp": "2026-03-10T08:30:06.544777+0000",
+    "flow_id": 1748318917541600,
+    "pcap_cnt": 457,
+    "event_type": "alert",
+    "src_ip": "10.10.20.157",
+    "src_port": 55758,
+    "dest_ip": "10.10.10.20",
+    "dest_port": 445,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2067085,
+      "rev": 1,
+      "signature": "ET INFO NTLM Session Setup Request - Negotiate",
+      "category": "Misc activity",
+      "severity": 3,
+      "source": {
+        "ip": "10.10.10.20",
+        "port": 445
+      },
+      "target": {
+        "ip": "10.10.20.157",
+        "port": 55758
+      },
+      "metadata": {
+        "affected_product": [
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2026_01_26"
+        ],
+        "deployment": [
+          "Internal",
+          "Perimeter"
+        ],
+        "performance_impact": [
+          "Significant"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tls_state": [
+          "plaintext"
+        ],
+        "updated_at": [
+          "2026_01_26"
+        ]
+      }
+    },
+    "app_proto": "smb",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 5,
+      "pkts_toclient": 3,
+      "bytes_toserver": 548,
+      "bytes_toclient": 294,
+      "start": "2026-03-10T08:30:06.472598+0000",
+      "src_ip": "10.10.20.157",
+      "dest_ip": "10.10.10.20",
+      "src_port": 55758,
+      "dest_port": 445
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:30:06.577664+0000",
+    "flow_id": 1748318917541600,
+    "pcap_cnt": 459,
+    "event_type": "alert",
+    "src_ip": "10.10.10.20",
+    "src_port": 445,
+    "dest_ip": "10.10.20.157",
+    "dest_port": 55758,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2067086,
+      "rev": 1,
+      "signature": "ET INFO NTLMv1 Session Setup Response - Challenge",
+      "category": "Misc activity",
+      "severity": 3,
+      "source": {
+        "ip": "10.10.10.20",
+        "port": 445
+      },
+      "target": {
+        "ip": "10.10.20.157",
+        "port": 55758
+      },
+      "metadata": {
+        "affected_product": [
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2026_01_26"
+        ],
+        "deployment": [
+          "Internal",
+          "Perimeter"
+        ],
+        "performance_impact": [
+          "Significant"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tls_state": [
+          "plaintext"
+        ],
+        "updated_at": [
+          "2026_01_26"
+        ]
+      }
+    },
+    "app_proto": "smb",
+    "direction": "to_client",
+    "flow": {
+      "pkts_toserver": 5,
+      "pkts_toclient": 5,
+      "bytes_toserver": 548,
+      "bytes_toclient": 745,
+      "start": "2026-03-10T08:30:06.472598+0000",
+      "src_ip": "10.10.20.157",
+      "dest_ip": "10.10.10.20",
+      "src_port": 55758,
+      "dest_port": 445
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:30:06.595920+0000",
+    "flow_id": 1748318917541600,
+    "pcap_cnt": 461,
+    "event_type": "alert",
+    "src_ip": "10.10.20.157",
+    "src_port": 55758,
+    "dest_ip": "10.10.10.20",
+    "dest_port": 445,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2067087,
+      "rev": 1,
+      "signature": "ET INFO NTLM Session Setup Request - Auth",
+      "category": "Misc activity",
+      "severity": 3,
+      "source": {
+        "ip": "10.10.10.20",
+        "port": 445
+      },
+      "target": {
+        "ip": "10.10.20.157",
+        "port": 55758
+      },
+      "metadata": {
+        "affected_product": [
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2026_01_26"
+        ],
+        "deployment": [
+          "Internal",
+          "Perimeter"
+        ],
+        "performance_impact": [
+          "Significant"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tls_state": [
+          "plaintext"
+        ],
+        "updated_at": [
+          "2026_01_26"
+        ]
+      }
+    },
+    "app_proto": "smb",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 7,
+      "pkts_toclient": 5,
+      "bytes_toserver": 1102,
+      "bytes_toclient": 745,
+      "start": "2026-03-10T08:30:06.472598+0000",
+      "src_ip": "10.10.20.157",
+      "dest_ip": "10.10.10.20",
+      "src_port": 55758,
+      "dest_port": 445
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:37:00.406025+0000",
+    "flow_id": 1364038723638021,
+    "pcap_cnt": 12111,
+    "event_type": "alert",
+    "src_ip": "6.60.7.205",
+    "src_port": 60037,
+    "dest_ip": "172.16.10.20",
+    "dest_port": 80,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2008538,
+      "rev": 10,
+      "signature": "ET SCAN Sqlmap SQL Injection Scan",
+      "category": "Attempted Information Leak",
+      "severity": 2,
+      "metadata": {
+        "affected_product": [
+          "Web_Server_Applications"
+        ],
+        "attack_target": [
+          "Web_Server"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2010_07_30"
+        ],
+        "deployment": [
+          "Datacenter"
+        ],
+        "mitre_tactic_id": [
+          "TA0001"
+        ],
+        "mitre_tactic_name": [
+          "Initial_Access"
+        ],
+        "mitre_technique_id": [
+          "T1190"
+        ],
+        "mitre_technique_name": [
+          "Exploit_Public_Facing_Application"
+        ],
+        "signature_severity": [
+          "Major"
+        ],
+        "tag": [
+          "SQL_Injection"
+        ],
+        "updated_at": [
+          "2024_04_13"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "hexent-logistics.com",
+      "url": "/products?id=1%20AND%20SLEEP(5)",
+      "http_user_agent": "sqlmap/1.8.11#stable (https://sqlmap.org)",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 0
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 379,
+      "bytes_toclient": 259,
+      "start": "2026-03-10T08:37:00.317590+0000",
+      "src_ip": "6.60.7.205",
+      "dest_ip": "172.16.10.20",
+      "src_port": 60037,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:37:00.709553+0000",
+    "flow_id": 1369921685692873,
+    "pcap_cnt": 12121,
+    "event_type": "alert",
+    "src_ip": "6.60.7.205",
+    "src_port": 52833,
+    "dest_ip": "172.16.10.20",
+    "dest_port": 80,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2049400,
+      "rev": 1,
+      "signature": "ET WEB_SERVER /etc/passwd Detected in URI",
+      "category": "Attempted Information Leak",
+      "severity": 2,
+      "metadata": {
+        "affected_product": [
+          "Linux"
+        ],
+        "attack_target": [
+          "Web_Server"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2023_11_29"
+        ],
+        "deployment": [
+          "SSLDecrypt",
+          "Perimeter"
+        ],
+        "performance_impact": [
+          "Low"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "updated_at": [
+          "2023_11_29"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "hexent-logistics.com",
+      "url": "/../../../../etc/passwd",
+      "http_user_agent": "sqlmap/1.8.11#stable (https://sqlmap.org)",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 404,
+      "length": 0
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 371,
+      "bytes_toclient": 266,
+      "start": "2026-03-10T08:37:00.646639+0000",
+      "src_ip": "6.60.7.205",
+      "dest_ip": "172.16.10.20",
+      "src_port": 52833,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:39:00.116126+0000",
+    "flow_id": 1347291848356164,
+    "pcap_cnt": 12133,
+    "event_type": "alert",
+    "src_ip": "10.10.20.165",
+    "src_port": 63652,
+    "dest_ip": "80.64.26.156",
+    "dest_port": 80,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "ET.asyncrat",
+        "ET.PS.Download"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2032162,
+      "rev": 3,
+      "signature": "ET INFO PS1 Powershell File Request",
+      "category": "Potentially Bad Traffic",
+      "severity": 2,
+      "metadata": {
+        "affected_product": [
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2021_03_18"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "updated_at": [
+          "2024_04_04"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "micros0ft-login.xyz",
+      "url": "/cdn/199890.ps1",
+      "http_user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.22621.4111",
+      "http_content_type": "text/plain",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 207
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 402,
+      "bytes_toclient": 469,
+      "start": "2026-03-10T08:39:00.051546+0000",
+      "src_ip": "10.10.20.165",
+      "dest_ip": "80.64.26.156",
+      "src_port": 63652,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:39:00.116126+0000",
+    "flow_id": 1347291848356164,
+    "pcap_cnt": 12133,
+    "event_type": "alert",
+    "src_ip": "10.10.20.165",
+    "src_port": 63652,
+    "dest_ip": "80.64.26.156",
+    "dest_port": 80,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "ET.asyncrat",
+        "ET.PS.Download"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2033355,
+      "rev": 1,
+      "signature": "ET INFO Windows Powershell User-Agent Usage",
+      "category": "Not Suspicious Traffic",
+      "severity": 3,
+      "metadata": {
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2021_07_16"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tag": [
+          "Description_Generated_By_Proofpoint_Nexus"
+        ],
+        "updated_at": [
+          "2021_07_16"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "micros0ft-login.xyz",
+      "url": "/cdn/199890.ps1",
+      "http_user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.22621.4111",
+      "http_content_type": "text/plain",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 207
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 402,
+      "bytes_toclient": 469,
+      "start": "2026-03-10T08:39:00.051546+0000",
+      "src_ip": "10.10.20.165",
+      "dest_ip": "80.64.26.156",
+      "src_port": 63652,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:39:00.116126+0000",
+    "flow_id": 1347291848356164,
+    "pcap_cnt": 12133,
+    "event_type": "alert",
+    "src_ip": "10.10.20.165",
+    "src_port": 63652,
+    "dest_ip": "80.64.26.156",
+    "dest_port": 80,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "ET.asyncrat",
+        "ET.PS.Download"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2071744,
+      "rev": 1,
+      "signature": "ET INFO Observed WindowsPowerShell/5.1 User Agent Usage",
+      "category": "Misc activity",
+      "severity": 3,
+      "metadata": {
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2026_08_22"
+        ],
+        "deployment": [
+          "SSLDecrypt",
+          "Perimeter"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tls_state": [
+          "TLSDecrypt"
+        ],
+        "updated_at": [
+          "2026_08_22"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "micros0ft-login.xyz",
+      "url": "/cdn/199890.ps1",
+      "http_user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.22621.4111",
+      "http_content_type": "text/plain",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 207
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 402,
+      "bytes_toclient": 469,
+      "start": "2026-03-10T08:39:00.051546+0000",
+      "src_ip": "10.10.20.165",
+      "dest_ip": "80.64.26.156",
+      "src_port": 63652,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:39:00.141837+0000",
+    "flow_id": 1347291848356164,
+    "pcap_cnt": 12135,
+    "event_type": "alert",
+    "src_ip": "80.64.26.156",
+    "src_port": 80,
+    "dest_ip": "10.10.20.165",
+    "dest_port": 63652,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "ET.asyncrat",
+        "ET.PS.Download"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2062885,
+      "rev": 1,
+      "signature": "ET HUNTING HTTP Response Containing Base64-Encoded and Compressed Powershell Payload Keywords",
+      "category": "A Network Trojan was detected",
+      "severity": 1,
+      "source": {
+        "ip": "10.10.20.165",
+        "port": 63652
+      },
+      "target": {
+        "ip": "80.64.26.156",
+        "port": 80
+      },
+      "metadata": {
+        "affected_product": [
+          "Windows_11",
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_and_Server"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2025_06_11"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "mitre_tactic_id": [
+          "TA0002"
+        ],
+        "mitre_tactic_name": [
+          "Execution"
+        ],
+        "mitre_technique_id": [
+          "T1059"
+        ],
+        "mitre_technique_name": [
+          "Command_And_Scripting_Interpreter"
+        ],
+        "performance_impact": [
+          "Low"
+        ],
+        "signature_severity": [
+          "Major"
+        ],
+        "tls_state": [
+          "plaintext"
+        ],
+        "updated_at": [
+          "2025_06_11"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "micros0ft-login.xyz",
+      "url": "/cdn/199890.ps1",
+      "http_user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.22621.4111",
+      "http_content_type": "text/plain",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 207
+    },
+    "files": [
+      {
+        "filename": "/cdn/199890.ps1",
+        "gaps": false,
+        "state": "CLOSED",
+        "stored": false,
+        "size": 207,
+        "tx_id": 0
+      }
+    ],
+    "app_proto": "http",
+    "direction": "to_client",
+    "flow": {
+      "pkts_toserver": 5,
+      "pkts_toclient": 4,
+      "bytes_toserver": 456,
+      "bytes_toclient": 523,
+      "start": "2026-03-10T08:39:00.051546+0000",
+      "src_ip": "10.10.20.165",
+      "dest_ip": "80.64.26.156",
+      "src_port": 63652,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:39:00.141837+0000",
+    "flow_id": 1347291848356164,
+    "pcap_cnt": 12135,
+    "event_type": "alert",
+    "src_ip": "80.64.26.156",
+    "src_port": 80,
+    "dest_ip": "10.10.20.165",
+    "dest_port": 63652,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "ET.asyncrat",
+        "ET.PS.Download"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2062888,
+      "rev": 1,
+      "signature": "ET HUNTING HTTP Response Containing Base64-Encoded Powershell Payload Keywords",
+      "category": "A Network Trojan was detected",
+      "severity": 1,
+      "metadata": {
+        "affected_product": [
+          "Windows_11",
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "Client_and_Server"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2025_06_11"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "mitre_tactic_id": [
+          "TA0002"
+        ],
+        "mitre_tactic_name": [
+          "Execution"
+        ],
+        "mitre_technique_id": [
+          "T1059"
+        ],
+        "mitre_technique_name": [
+          "Command_And_Scripting_Interpreter"
+        ],
+        "performance_impact": [
+          "Low"
+        ],
+        "signature_severity": [
+          "Major"
+        ],
+        "tls_state": [
+          "plaintext"
+        ],
+        "updated_at": [
+          "2025_06_11"
+        ]
+      }
+    },
+    "http": {
+      "hostname": "micros0ft-login.xyz",
+      "url": "/cdn/199890.ps1",
+      "http_user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.22621.4111",
+      "http_content_type": "text/plain",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 207
+    },
+    "files": [
+      {
+        "filename": "/cdn/199890.ps1",
+        "gaps": false,
+        "state": "CLOSED",
+        "stored": false,
+        "size": 207,
+        "tx_id": 0
+      }
+    ],
+    "app_proto": "http",
+    "direction": "to_client",
+    "flow": {
+      "pkts_toserver": 5,
+      "pkts_toclient": 4,
+      "bytes_toserver": 456,
+      "bytes_toclient": 523,
+      "start": "2026-03-10T08:39:00.051546+0000",
+      "src_ip": "10.10.20.165",
+      "dest_ip": "80.64.26.156",
+      "src_port": 63652,
+      "dest_port": 80
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:41:00.009362+0000",
+    "flow_id": 1166111381730119,
+    "pcap_cnt": 12271,
+    "event_type": "alert",
+    "src_ip": "10.10.21.252",
+    "src_port": 61580,
+    "dest_ip": "10.10.10.10",
+    "dest_port": 53,
+    "proto": "UDP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2042936,
+      "rev": 3,
+      "signature": "ET DYN_DNS DYNAMIC_DNS Query to a *.duckdns .org Domain",
+      "category": "Potentially Bad Traffic",
+      "severity": 2,
+      "metadata": {
+        "attack_target": [
+          "Client_and_Server"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2022_12_15"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "former_category": [
+          "INFO"
+        ],
+        "mitre_tactic_id": [
+          "TA0011"
+        ],
+        "mitre_tactic_name": [
+          "Command_And_Control"
+        ],
+        "mitre_technique_id": [
+          "T1568"
+        ],
+        "mitre_technique_name": [
+          "Dynamic_Resolution"
+        ],
+        "performance_impact": [
+          "Low"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "updated_at": [
+          "2024_06_11"
+        ]
+      }
+    },
+    "dns": {
+      "version": 2,
+      "query": [
+        {
+          "type": "query",
+          "id": 52670,
+          "rrname": "thought6a70.duckdns.org",
+          "rrtype": "A",
+          "tx_id": 0,
+          "opcode": 0
+        }
+      ]
+    },
+    "app_proto": "dns",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 83,
+      "bytes_toclient": 0,
+      "start": "2026-03-10T08:41:00.009362+0000",
+      "src_ip": "10.10.21.252",
+      "dest_ip": "10.10.10.10",
+      "src_port": 61580,
+      "dest_port": 53
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:41:00.009362+0000",
+    "flow_id": 1166111381730119,
+    "pcap_cnt": 12271,
+    "event_type": "alert",
+    "src_ip": "10.10.21.252",
+    "src_port": 61580,
+    "dest_ip": "10.10.10.10",
+    "dest_port": 53,
+    "proto": "UDP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2022918,
+      "rev": 5,
+      "signature": "ET DYN_DNS DYNAMIC_DNS Query to *.duckdns. Domain",
+      "category": "Misc activity",
+      "severity": 3,
+      "metadata": {
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2016_06_27"
+        ],
+        "former_category": [
+          "INFO"
+        ],
+        "reviewed_at": [
+          "2024_04_16"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "updated_at": [
+          "2024_06_11"
+        ]
+      }
+    },
+    "dns": {
+      "version": 2,
+      "query": [
+        {
+          "type": "query",
+          "id": 52670,
+          "rrname": "thought6a70.duckdns.org",
+          "rrtype": "A",
+          "tx_id": 0,
+          "opcode": 0
+        }
+      ]
+    },
+    "app_proto": "dns",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 1,
+      "pkts_toclient": 0,
+      "bytes_toserver": 83,
+      "bytes_toclient": 0,
+      "start": "2026-03-10T08:41:00.009362+0000",
+      "src_ip": "10.10.21.252",
+      "dest_ip": "10.10.10.10",
+      "src_port": 61580,
+      "dest_port": 53
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:45:00.325376+0000",
+    "flow_id": 1179133201949306,
+    "pcap_cnt": 12849,
+    "event_type": "alert",
+    "src_ip": "10.10.20.214",
+    "src_port": 60298,
+    "dest_ip": "10.10.10.25",
+    "dest_port": 445,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2025701,
+      "rev": 2,
+      "signature": "ET INFO SMB2 NT Create AndX Request For an Executable File",
+      "category": "Potentially Bad Traffic",
+      "severity": 2,
+      "metadata": {
+        "affected_product": [
+          "Windows_XP_Vista_7_8_10_Server_32_64_Bit"
+        ],
+        "attack_target": [
+          "SMB_Client"
+        ],
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2018_07_16"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "signature_severity": [
+          "Minor"
+        ],
+        "tag": [
+          "Description_Generated_By_Proofpoint_Nexus"
+        ],
+        "updated_at": [
+          "2019_07_26"
+        ]
+      }
+    },
+    "app_proto": "smb",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 19,
+      "pkts_toclient": 17,
+      "bytes_toserver": 2427,
+      "bytes_toclient": 2007,
+      "start": "2026-03-10T08:45:00.012394+0000",
+      "src_ip": "10.10.20.214",
+      "dest_ip": "10.10.10.25",
+      "src_port": 60298,
+      "dest_port": 445
+    }
+  },
+  {
+    "timestamp": "2026-03-10T08:45:00.413705+0000",
+    "flow_id": 1179133201949306,
+    "pcap_cnt": 12856,
+    "event_type": "alert",
+    "src_ip": "10.10.20.214",
+    "src_port": 60298,
+    "dest_ip": "10.10.10.25",
+    "dest_port": 445,
+    "proto": "TCP",
+    "pkt_src": "wire/pcap",
+    "tx_id": 9,
+    "tx_guessed": true,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2010781,
+      "rev": 4,
+      "signature": "ET INFO PsExec service created",
+      "category": "A suspicious filename was detected",
+      "severity": 2,
+      "metadata": {
+        "confidence": [
+          "High"
+        ],
+        "created_at": [
+          "2010_07_30"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "updated_at": [
+          "2024_03_06"
+        ]
+      }
+    },
+    "smb": {
+      "id": 10,
+      "dialect": "3.02",
+      "command": "SMB2_COMMAND_WRITE",
+      "session_id": 4280449229220352729,
+      "tree_id": 22212,
+      "filename": "PSEXESVC.exe",
+      "share": "",
+      "fuid": "f918c0e8-11d6-f9a0-b166-9a7ddac2c4f1"
+    },
+    "files": [
+      {
+        "filename": "PSEXESVC.exe",
+        "gaps": false,
+        "state": "UNKNOWN",
+        "stored": false,
+        "size": 2684,
+        "tx_id": 9
+      }
+    ],
+    "app_proto": "smb",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 23,
+      "pkts_toclient": 20,
+      "bytes_toserver": 6843,
+      "bytes_toclient": 2326,
+      "start": "2026-03-10T08:45:00.012394+0000",
+      "src_ip": "10.10.20.214",
+      "dest_ip": "10.10.10.25",
+      "src_port": 60298,
+      "dest_port": 445
+    }
+  }
+]

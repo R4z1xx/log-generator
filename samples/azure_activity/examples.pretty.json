@@ -1,0 +1,111 @@
+[
+  {
+    "time": "2026-03-10T08:30:00.0000000Z",
+    "resourceId": "/SUBSCRIPTIONS/60D5F6A3-A1DF-4CCB-89DE-BE7E283BC5FE/RESOURCEGROUPS/RG-PROD-DATA/PROVIDERS/MICROSOFT.COMPUTE/VIRTUALMACHINES/VM-PROD-SQL-01",
+    "operationName": "MICROSOFT.COMPUTE/VIRTUALMACHINES/DEALLOCATE/ACTION",
+    "category": "Administrative",
+    "resultType": "Start",
+    "resultSignature": "Started.",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "bef6db9a-6ebb-4580-a10d-ceec7505166a",
+    "identity": {
+      "authorization": {
+        "scope": "/subscriptions/60d5f6a3-a1df-4ccb-89de-be7e283bc5fe/resourceGroups/rg-prod-data/providers/Microsoft.Compute/virtualMachines/vm-prod-sql-01",
+        "action": "Microsoft.Compute/virtualMachines/deallocate/action",
+        "evidence": {
+          "role": "Contributor",
+          "roleAssignmentScope": "/subscriptions/60d5f6a3-a1df-4ccb-89de-be7e283bc5fe",
+          "roleAssignmentId": "bd915bd5ae5e50cb7874c60c15c386ea",
+          "roleDefinitionId": "53b137619b644acd24763d255758069f",
+          "principalId": "4ef2f23f774646c691df9af580347753",
+          "principalType": "User"
+        }
+      },
+      "claims": {
+        "aud": "https://management.core.windows.net/",
+        "iss": "https://sts.windows.net/67c52e8a-d500-4e95-96da-7724b6c538d4/",
+        "iat": "1773130197",
+        "nbf": "1773130197",
+        "exp": "1773135507",
+        "http://schemas.microsoft.com/claims/authnclassreference": "1",
+        "aio": "9DAkGbWMJSTIeCcPvCIGN9dNJT9eAQk9wokH2zxFZjC/PdiBcqlv4XDggaYN",
+        "http://schemas.microsoft.com/claims/authnmethodsreferences": "pwd,mfa",
+        "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+        "appidacr": "0",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname": "Jackson",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname": "Brian",
+        "ipaddr": "198.51.100.11",
+        "name": "Brian Jackson",
+        "http://schemas.microsoft.com/identity/claims/objectidentifier": "4ef2f23f-7746-46c6-91df-9af580347753",
+        "puid": "1003A621AE00A16A",
+        "http://schemas.microsoft.com/identity/claims/scope": "user_impersonation",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "KKkrk_7IhdOzR59PeUKp11Iqfi73qMg71pOWOc1Q-AJ",
+        "http://schemas.microsoft.com/identity/claims/tenantid": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name": "bjackson@hexent-logistics.com",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "bjackson@hexent-logistics.com",
+        "uti": "uomVaNZRq8FjuU0jzntHL1",
+        "ver": "1.0",
+        "xms_tcdt": "1600000000"
+      }
+    },
+    "level": "Information",
+    "location": "global",
+    "properties": {
+      "eventCategory": "Administrative",
+      "entity": "/subscriptions/60d5f6a3-a1df-4ccb-89de-be7e283bc5fe/resourceGroups/rg-prod-data/providers/Microsoft.Compute/virtualMachines/vm-prod-sql-01",
+      "message": "Microsoft.Compute/virtualMachines/deallocate/action",
+      "hierarchy": "67c52e8a-d500-4e95-96da-7724b6c538d4/60d5f6a3-a1df-4ccb-89de-be7e283bc5fe"
+    }
+  },
+  {
+    "time": "2026-03-10T08:31:24.9750768Z",
+    "resourceId": "/SUBSCRIPTIONS/6B4BA9AC-2E55-4B86-A647-60ABAF7F1240/RESOURCEGROUPS/RG-DEV-DATA/PROVIDERS/MICROSOFT.STORAGE/STORAGEACCOUNTS/STHEXENTDEVLOGS",
+    "operationName": "MICROSOFT.STORAGE/STORAGEACCOUNTS/LISTKEYS/ACTION",
+    "category": "Administrative",
+    "resultType": "Start",
+    "resultSignature": "Started.",
+    "durationMs": 0,
+    "callerIpAddress": "4.211.207.169",
+    "correlationId": "e315b024-1eda-4b27-8537-1a0851e3c67d",
+    "identity": {
+      "authorization": {
+        "scope": "/subscriptions/6b4ba9ac-2e55-4b86-a647-60abaf7f1240/resourceGroups/rg-dev-data/providers/Microsoft.Storage/storageAccounts/sthexentdevlogs",
+        "action": "Microsoft.Storage/storageAccounts/listKeys/action",
+        "evidence": {
+          "role": "Contributor",
+          "roleAssignmentScope": "/subscriptions/6b4ba9ac-2e55-4b86-a647-60abaf7f1240",
+          "roleAssignmentId": "b13bb4269df4b29f9d553a7adf6f9855",
+          "roleDefinitionId": "53b137619b644acd24763d255758069f",
+          "principalId": "558c48ef43744530aab5ad9cb7c0a17d",
+          "principalType": "ServicePrincipal"
+        }
+      },
+      "claims": {
+        "aud": "https://management.core.windows.net/",
+        "iss": "https://sts.windows.net/67c52e8a-d500-4e95-96da-7724b6c538d4/",
+        "iat": "1773128583",
+        "nbf": "1773128583",
+        "exp": "1773133627",
+        "aio": "zJqcNNE++Gr9ysuoUd/B2ULq+2Kp0kqN5ASXRWrDwi4YD68XEaXio9NvNDX+",
+        "appid": "bef89fe2-6010-408b-a50b-b1ad7a9423f4",
+        "appidacr": "1",
+        "idtyp": "app",
+        "http://schemas.microsoft.com/identity/claims/identityprovider": "https://sts.windows.net/67c52e8a-d500-4e95-96da-7724b6c538d4/",
+        "http://schemas.microsoft.com/identity/claims/objectidentifier": "558c48ef-4374-4530-aab5-ad9cb7c0a17d",
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "558c48ef-4374-4530-aab5-ad9cb7c0a17d",
+        "http://schemas.microsoft.com/identity/claims/tenantid": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+        "uti": "UUvG0kifowIeK6HkHloV30",
+        "ver": "1.0"
+      }
+    },
+    "level": "Information",
+    "location": "global",
+    "properties": {
+      "eventCategory": "Administrative",
+      "entity": "/subscriptions/6b4ba9ac-2e55-4b86-a647-60abaf7f1240/resourceGroups/rg-dev-data/providers/Microsoft.Storage/storageAccounts/sthexentdevlogs",
+      "message": "Microsoft.Storage/storageAccounts/listKeys/action",
+      "hierarchy": "67c52e8a-d500-4e95-96da-7724b6c538d4/6b4ba9ac-2e55-4b86-a647-60abaf7f1240"
+    }
+  }
+]

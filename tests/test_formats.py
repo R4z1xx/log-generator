@@ -9,6 +9,8 @@ import pytest
 from loggen.events import fmt_line, fmt_raw_pri, fmt_rfc3164, fmt_rfc5424
 from loggen.windows import xml_to_json
 
+from conftest import ROOT
+
 # Shapes taken from elastic/integrations pipeline test samples
 FORTIGATE = re.compile(r'^date=\d{4}-\d{2}-\d{2} time=\d{2}:\d{2}:\d{2} devname="[^"]+" devid="[^"]+" eventtime=\d+ '
                        r'tz="[+-]\d{4}" logid="\d{10}" type="(traffic|utm|event)" subtype="\w+"')
@@ -106,3 +108,13 @@ def test_country_is_stable_per_ip(app):
             countries.add(re.search(r'srccountry="([^"]+)"', body).group(1))
     assert len(countries) == 1 and "Reserved" not in countries
     assert app.renderer.helpers.geo("10.10.20.5") == "Reserved"
+
+
+def test_samples_command_writes_every_source(tmp_path):
+    from loggen.cli import main
+    assert main(["-c", str(ROOT / "config" / "generator.yml"), "--seed", "7", "samples", "--out", str(tmp_path), "-n", "1"]) == 0
+    folders = {p.name for p in tmp_path.iterdir()}
+    assert {"fortigate", "linux_auditd", "windows_security", "entra_audit", "m365_audit"} <= folders
+    assert (tmp_path / "linux_auditd" / "audit.log").read_text().startswith("node=")
+    assert (tmp_path / "windows_security" / "security.json.log").exists()
+    assert (tmp_path / "aws_cloudtrail" / "examples.pretty.json").exists()

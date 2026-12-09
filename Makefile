@@ -3,7 +3,7 @@ COMPOSE ?= docker compose
 RUN      = $(COMPOSE) run --rm generator
 
 .DEFAULT_GOAL := help
-.PHONY: help env build test validate up up-sink up-ids up-all down logs ps list inventory identity new-identity fetch scenario sample clean
+.PHONY: help env build test validate up up-sink up-ids up-all down logs ps list inventory identity new-identity fetch scenario sample samples clean
 
 help: ## show this help
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -64,6 +64,11 @@ scenario: env ## run one scenario now: make scenario NAME=phishing_macro_c2 [FAS
 sample: env ## print sample events: make sample SOURCE=fortigate [N=5]
 	@test -n "$(SOURCE)" || { echo "usage: make sample SOURCE=<source> [N=5]"; exit 2; }
 	$(RUN) sample $(SOURCE) -n $(or $(N),5)
+
+samples: env ## regenerate ./samples (fixed company and seed: identical output every time)
+	mkdir -p samples
+	$(COMPOSE) run --rm --no-deps -v $(CURDIR)/samples:/samples -e LOGGEN_COMPANY="Hexent Logistics" \
+		-e LOGGEN_WINDOWS_FORMAT=xml generator --seed 1337 samples --out /samples
 
 clean: down ## stop and delete generated output + volumes
 	$(COMPOSE) --profile sink --profile ids down -v

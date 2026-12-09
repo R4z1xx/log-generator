@@ -1,0 +1,164 @@
+[
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "status": {},
+      "authenticationInfo": {
+        "principalEmail": "app-backend@hexent-prod-l7oanz.iam.gserviceaccount.com",
+        "principalSubject": "serviceAccount:app-backend@hexent-prod-l7oanz.iam.gserviceaccount.com"
+      },
+      "requestMetadata": {
+        "callerIp": "10.200.0.37",
+        "callerSuppliedUserAgent": "gcloud-golang-storage/1.47.0 gl-go/1.23.2 gccl/1.47.0,gzip(gfe)",
+        "requestAttributes": {
+          "time": "2026-03-10T08:30:00.008230370Z",
+          "auth": {}
+        },
+        "destinationAttributes": {}
+      },
+      "serviceName": "storage.googleapis.com",
+      "methodName": "storage.objects.get",
+      "authorizationInfo": [
+        {
+          "resource": "projects/_/buckets/hexent-prod-l7oanz-tf-state/objects/raw/events-2026031009.json.gz",
+          "permission": "storage.objects.get",
+          "granted": true,
+          "resourceAttributes": {
+            "service": "storage",
+            "name": "projects/_/buckets/hexent-prod-l7oanz-tf-state/objects/raw/events-2026031009.json.gz",
+            "type": "storage.objects"
+          },
+          "permissionType": "DATA_READ"
+        }
+      ],
+      "resourceName": "projects/_/buckets/hexent-prod-l7oanz-tf-state/objects/raw/events-2026031009.json.gz",
+      "resourceLocation": {
+        "currentLocations": [
+          "europe-west9"
+        ]
+      }
+    },
+    "insertId": "9xg328tawi1a",
+    "resource": {
+      "type": "gcs_bucket",
+      "labels": {
+        "bucket_name": "hexent-prod-l7oanz-tf-state",
+        "location": "europe-west9",
+        "project_id": "hexent-prod-l7oanz"
+      }
+    },
+    "timestamp": "2026-03-10T08:30:00.000000000Z",
+    "severity": "INFO",
+    "logName": "projects/hexent-prod-l7oanz/logs/cloudaudit.googleapis.com%2Fdata_access",
+    "receiveTimestamp": "2026-03-10T08:30:00.708000000Z"
+  },
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "status": {},
+      "authenticationInfo": {
+        "principalEmail": "jjones@hexent-logistics.com",
+        "principalSubject": "user:jjones@hexent-logistics.com"
+      },
+      "requestMetadata": {
+        "callerIp": "198.51.100.10",
+        "callerSuppliedUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36,gzip(gfe)",
+        "requestAttributes": {
+          "time": "2026-03-10T08:30:58.298685515Z",
+          "auth": {}
+        },
+        "destinationAttributes": {}
+      },
+      "serviceName": "logging.googleapis.com",
+      "methodName": "google.logging.v2.LoggingServiceV2.ListLogEntries",
+      "authorizationInfo": [
+        {
+          "resource": "projects/hexent-dev-4wq9pp",
+          "permission": "logging.logEntries.list",
+          "granted": true,
+          "resourceAttributes": {
+            "service": "logging",
+            "name": "projects/hexent-dev-4wq9pp",
+            "type": "logging.logEntries"
+          },
+          "permissionType": "DATA_READ"
+        }
+      ],
+      "resourceName": "projects/hexent-dev-4wq9pp",
+      "request": {
+        "@type": "type.googleapis.com/google.logging.v2.ListLogEntriesRequest",
+        "resourceNames": [
+          "projects/hexent-dev-4wq9pp"
+        ],
+        "pageSize": 50
+      }
+    },
+    "insertId": "d2fmm4htyagj",
+    "resource": {
+      "type": "project",
+      "labels": {
+        "project_id": "hexent-dev-4wq9pp"
+      }
+    },
+    "timestamp": "2026-03-10T08:30:58.295472768Z",
+    "severity": "INFO",
+    "logName": "projects/hexent-dev-4wq9pp/logs/cloudaudit.googleapis.com%2Fdata_access",
+    "receiveTimestamp": "2026-03-10T08:30:58.948472768Z"
+  },
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "status": {},
+      "authenticationInfo": {
+        "principalEmail": "dallison@hexent-logistics.com",
+        "principalSubject": "user:dallison@hexent-logistics.com"
+      },
+      "requestMetadata": {
+        "callerIp": "43.1.145.193",
+        "callerSuppliedUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36,gzip(gfe)",
+        "requestAttributes": {
+          "time": "2026-03-10T08:31:54.770719761Z",
+          "auth": {}
+        },
+        "destinationAttributes": {}
+      },
+      "serviceName": "container.googleapis.com",
+      "methodName": "google.container.v1.ClusterManager.GetCluster",
+      "authorizationInfo": [
+        {
+          "resource": "projects/hexent-prod-l7oanz/locations/europe-west9/clusters/prod-gke",
+          "permission": "container.clusters.get",
+          "granted": true,
+          "resourceAttributes": {
+            "service": "container",
+            "name": "projects/hexent-prod-l7oanz/locations/europe-west9/clusters/prod-gke",
+            "type": "container.clusters"
+          },
+          "permissionType": "ADMIN_READ"
+        }
+      ],
+      "resourceName": "projects/hexent-prod-l7oanz/locations/europe-west9/clusters/prod-gke",
+      "request": {
+        "@type": "type.googleapis.com/google.container.v1.GetClusterRequest"
+      },
+      "resourceLocation": {
+        "currentLocations": [
+          "europe-west9"
+        ]
+      }
+    },
+    "insertId": "nacbyuj7wnj6",
+    "resource": {
+      "type": "gke_cluster",
+      "labels": {
+        "cluster_name": "prod-gke",
+        "location": "europe-west9",
+        "project_id": "hexent-prod-l7oanz"
+      }
+    },
+    "timestamp": "2026-03-10T08:31:54.765194286Z",
+    "severity": "INFO",
+    "logName": "projects/hexent-prod-l7oanz/logs/cloudaudit.googleapis.com%2Fdata_access",
+    "receiveTimestamp": "2026-03-10T08:31:55.344194286Z"
+  }
+]

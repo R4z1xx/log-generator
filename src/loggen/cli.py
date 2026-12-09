@@ -87,6 +87,60 @@ def cmd_sample(args) -> int:
     return 0
 
 
+def cmd_samples(args) -> int:
+    """Write example logs of every source, one folder per source, as they land on disk / on the wire."""
+    from datetime import datetime, timedelta
+
+    from .events import FORMATTERS
+    app = _app(args, outputs_override=[])
+    r = app.renderer
+    out = Path(args.out)
+    paths = next((o.get("paths") or {} for o in app.cfg["outputs"] if o.get("type") == "file"), {})
+    start = datetime.fromisoformat(args.start).replace(tzinfo=r.tz)
+    written = []
+    for name, spec in sorted(r.sources.items()):
+        templates = sorted(p.stem for p in spec.dir.glob("*.j2"))
+        if not templates:
+            continue
+        variants = [("", r.windows_format)] + ([(".json", "json")] if spec.windows and r.windows_format != "json" else [])
+        for suffix, wfmt in variants:
+            r.windows_format = wfmt
+            t, events = start, []
+            for _ in range(args.count):  # every event type, interleaved, a few seconds to a minute apart
+                for tpl in templates:
+                    events += r.render(name, tpl, now=t)
+                    t += timedelta(seconds=app.rng.uniform(3, 60))
+            fname = Path(paths.get(name, f"{name}.log")).name
+            if suffix:
+                fname = fname.replace(".xml", "").replace(".log", "") + ".json.log"
+            d = out / name
+            d.mkdir(parents=True, exist_ok=True)
+            lines = [FORMATTERS[spec.file_format](e) for e in events]
+            (d / fname).write_text("\n".join(lines) + "\n")
+            written.append(d / fname)
+            if suffix:
+                continue
+            if spec.syslog_format != spec.file_format:  # what a syslog receiver gets
+                sl = [FORMATTERS[spec.syslog_format](e) for e in events[: args.syslog_lines]]
+                (d / "syslog.log").write_text("\n".join(sl) + "\n")
+                written.append(d / "syslog.log")
+            if lines and lines[0].lstrip().startswith("{"):  # readable copy: one record per event type
+                seen, recs = set(), []
+                for line in lines:
+                    rec = json.loads(line)
+                    key = rec.get("operationName") or rec.get("eventName") or rec.get("Operation") or \
+                        (rec.get("protoPayload") or {}).get("methodName") or line[:40]
+                    if key not in seen:
+                        seen.add(key)
+                        recs.append(rec)
+                (d / "examples.pretty.json").write_text(json.dumps(recs, indent=2, ensure_ascii=False) + "\n")
+                written.append(d / "examples.pretty.json")
+        r.windows_format = variants[0][1]
+    for f in written:
+        print(f)
+    return 0
+
+
 def cmd_scenario(args) -> int:
     outs = [{"type": "stdout", "name": "stdout"}] if args.stdout else None
     app = _app(args, outputs_override=outs)
@@ -221,6 +275,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("-f", "--format", choices=["rfc3164", "rfc5424", "raw", "line", "line_iso", "body"])
     s.add_argument("--set", action="append", help="template variable key=value")
     s.set_defaults(fn=cmd_sample)
+
+    s = sub.add_parser("samples", help="write example logs of every source into a folder")
+    s.add_argument("--out", default="samples")
+    s.add_argument("-n", "--count", type=int, default=3, help="events per template")
+    s.add_argument("--start", default="2026-03-10T09:30:00", help="local time of the first event")
+    s.add_argument("--syslog-lines", type=int, default=12)
+    s.set_defaults(fn=cmd_samples)
 
     s = sub.add_parser("scenario", help="run one scenario now through the configured outputs")
     s.add_argument("name")

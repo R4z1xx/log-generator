@@ -1,0 +1,3 @@
+<174>Mar 10 09:30:00 hexent-web01 nginx: 149.246.215.141 - - [10/Mar/2026:09:30:00 +0100] "GET /favicon.ico HTTP/1.1" 200 2070 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+<174>Mar 10 09:30:32 hexent-web02 nginx: 207.213.36.242 - - [10/Mar/2026:09:30:32 +0100] "GET /careers HTTP/1.1" 200 2693 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
+<174>Mar 10 09:31:00 hexent-web01 nginx: 216.188.240.92 - - [10/Mar/2026:09:31:00 +0100] "GET /robots.txt HTTP/1.1" 200 9598 "-" "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"

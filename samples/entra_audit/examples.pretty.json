@@ -1,0 +1,1166 @@
+[
+  {
+    "time": "2026-03-10T08:30:00.0000000Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Update user",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "40.81.13.44",
+    "correlationId": "eb59f6f1-ffc1-4f13-b708-585a30ad3282",
+    "identity": "Microsoft App Access Panel",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_eb59f6f1-ffc1-4f13-b708-585a30ad3282_1E63U_124942205",
+      "category": "UserManagement",
+      "correlationId": "eb59f6f1-ffc1-4f13-b708-585a30ad3282",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Update user",
+      "activityDateTime": "2026-03-10T08:30:00+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "app": {
+          "appId": null,
+          "displayName": "Microsoft App Access Panel",
+          "servicePrincipalId": "8c341c6b-b2ea-4394-8fbf-149b2a946908",
+          "servicePrincipalName": null
+        }
+      },
+      "targetResources": [
+        {
+          "id": "345397c6-9bd2-4eca-a2cf-cb4a5a20808c",
+          "displayName": null,
+          "type": "User",
+          "userPrincipalName": "kdunn@hexent-logistics.com",
+          "modifiedProperties": [
+            {
+              "displayName": "Included Updated Properties",
+              "oldValue": null,
+              "newValue": "\"\""
+            },
+            {
+              "displayName": "TargetId.UserType",
+              "oldValue": null,
+              "newValue": "\"Member\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "UserType",
+          "value": "Member"
+        },
+        {
+          "key": "User-Agent",
+          "value": "Microsoft ADO.NET Data Services"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:30:17.0042535Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add owner to application",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "4e0c965a-b5e1-434e-9dc3-6c87dc784dd5",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_4e0c965a-b5e1-434e-9dc3-6c87dc784dd5_4O9AM_59406091",
+      "category": "ApplicationManagement",
+      "correlationId": "4e0c965a-b5e1-434e-9dc3-6c87dc784dd5",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add owner to application",
+      "activityDateTime": "2026-03-10T08:30:17.0042535+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "089e7bea-7077-42e1-a771-ecfcad82e747",
+          "displayName": null,
+          "userPrincipalName": "tnguyen@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "b75f9c77-2e73-4bab-ad6e-2691e6d6c650",
+          "displayName": null,
+          "type": "User",
+          "userPrincipalName": "rsolis@hexent-logistics.com",
+          "modifiedProperties": [
+            {
+              "displayName": "Application.ObjectID",
+              "oldValue": null,
+              "newValue": "\"52ca4433-3ff1-4fb5-812f-456925290684\""
+            },
+            {
+              "displayName": "Application.DisplayName",
+              "oldValue": null,
+              "newValue": "\"sp-monitoring\""
+            },
+            {
+              "displayName": "Application.AppId",
+              "oldValue": null,
+              "newValue": "\"aac0156e-fb9e-46d8-acb1-416a92fc07c2\""
+            }
+          ],
+          "administrativeUnits": []
+        },
+        {
+          "id": "52ca4433-3ff1-4fb5-812f-456925290684",
+          "displayName": null,
+          "type": "Application",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.22631; en-US) PowerShell/7.4.6"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:30:36.4501341Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add app role assignment to service principal",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "4d7dfc0d-cd38-4430-9140-748b6b32991d",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_4d7dfc0d-cd38-4430-9140-748b6b32991d_VC2CC_362082988",
+      "category": "ApplicationManagement",
+      "correlationId": "4d7dfc0d-cd38-4430-9140-748b6b32991d",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add app role assignment to service principal",
+      "activityDateTime": "2026-03-10T08:30:36.4501341+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "9cc33181-260b-4bdc-b93d-513743dc624b",
+          "displayName": null,
+          "userPrincipalName": "jmartin@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "38f51cf0-ea3c-48fa-ae8f-25adeafc03aa",
+          "displayName": "Microsoft Graph",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "AppRole.Id",
+              "oldValue": null,
+              "newValue": "\"df021288-bdef-4463-88db-98f22de89214\""
+            },
+            {
+              "displayName": "AppRole.Value",
+              "oldValue": null,
+              "newValue": "\"User.Read.All\""
+            },
+            {
+              "displayName": "AppRole.DisplayName",
+              "oldValue": null,
+              "newValue": "\"Read all users' full profiles\""
+            },
+            {
+              "displayName": "AppRoleAssignment.CreatedDateTime",
+              "oldValue": null,
+              "newValue": "\"2026-03-10T08:30:36.4501341Z\""
+            },
+            {
+              "displayName": "AppRoleAssignment.LastModifiedDateTime",
+              "oldValue": null,
+              "newValue": "\"2026-03-10T08:30:36.4501341Z\""
+            },
+            {
+              "displayName": "ServicePrincipal.ObjectID",
+              "oldValue": null,
+              "newValue": "\"99b437ba-fe8f-455c-9424-c27c3144279f\""
+            },
+            {
+              "displayName": "ServicePrincipal.DisplayName",
+              "oldValue": null,
+              "newValue": "\"sp-monitoring\""
+            },
+            {
+              "displayName": "ServicePrincipal.AppId",
+              "oldValue": null,
+              "newValue": "\"aac0156e-fb9e-46d8-acb1-416a92fc07c2\""
+            },
+            {
+              "displayName": "ServicePrincipal.Name",
+              "oldValue": null,
+              "newValue": "\"aac0156e-fb9e-46d8-acb1-416a92fc07c2\""
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"00000003-0000-0000-c000-000000000000/ags.windows.net;00000003-0000-0000-c000-000000000000;https://canary.graph.microsoft.com;https://graph.microsoft.com;https://ags.windows.net;https://graph.microsoft.us;https://graph.microsoft.com/;https://dod-graph.microsoft.us;https://canary.graph.microsoft.com/;https://graph.microsoft.us/;https://dod-graph.microsoft.us/\""
+            }
+          ],
+          "administrativeUnits": []
+        },
+        {
+          "id": "99b437ba-fe8f-455c-9424-c27c3144279f",
+          "displayName": "aac0156e-fb9e-46d8-acb1-416a92fc07c2",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
+        },
+        {
+          "key": "AppId",
+          "value": "00000003-0000-0000-c000-000000000000"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:31:21.8084163Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Update application – Certificates and secrets management ",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "b7016b36-c9e8-4e3f-a84e-fae5e7c0d13f",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_b7016b36-c9e8-4e3f-a84e-fae5e7c0d13f_LU78M_391505967",
+      "category": "ApplicationManagement",
+      "correlationId": "b7016b36-c9e8-4e3f-a84e-fae5e7c0d13f",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Update application – Certificates and secrets management ",
+      "activityDateTime": "2026-03-10T08:31:21.8084163+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "089e7bea-7077-42e1-a771-ecfcad82e747",
+          "displayName": null,
+          "userPrincipalName": "tnguyen@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "52ca4433-3ff1-4fb5-812f-456925290684",
+          "displayName": "sp-monitoring",
+          "type": "Application",
+          "modifiedProperties": [
+            {
+              "displayName": "KeyDescription",
+              "oldValue": "[\"[KeyIdentifier=255fff0e-714c-479c-aead-29e0e7a87f07,KeyType=Password,KeyUsage=Verify,DisplayName=rotation-2025-09]\"]",
+              "newValue": "[\"[KeyIdentifier=255fff0e-714c-479c-aead-29e0e7a87f07,KeyType=Password,KeyUsage=Verify,DisplayName=rotation-2025-09]\",\"[KeyIdentifier=56cdc867-f2c5-42cc-b331-9f2705f0ac84,KeyType=Password,KeyUsage=Verify,DisplayName=rotation-2026-03]\"]"
+            },
+            {
+              "displayName": "Included Updated Properties",
+              "oldValue": null,
+              "newValue": "\"KeyDescription\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
+        },
+        {
+          "key": "AppId",
+          "value": "c0ada8d5-2a02-492d-94ac-029bb291c6d9"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:31:44.5160841Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Invite external user",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "40.81.3.122",
+    "correlationId": "15dd02de-1853-4c3d-a7fe-302c86ef1f0d",
+    "Level": 4,
+    "properties": {
+      "id": "Invited Users_15dd02de-1853-4c3d-a7fe-302c86ef1f0d_AP3I8_64063202",
+      "category": "UserManagement",
+      "correlationId": "15dd02de-1853-4c3d-a7fe-302c86ef1f0d",
+      "result": "success",
+      "resultReason": null,
+      "activityDisplayName": "Invite external user",
+      "activityDateTime": "2026-03-10T08:31:44.5160841+00:00",
+      "loggedByService": "Invited Users",
+      "operationType": "Add",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "9cc33181-260b-4bdc-b93d-513743dc624b",
+          "displayName": null,
+          "userPrincipalName": "jmartin@hexent-logistics.com",
+          "ipAddress": "40.81.3.122",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "0c460dab-5821-4fb0-826c-ac4557b54f67",
+          "displayName": "Brian Ellison",
+          "type": "User",
+          "userPrincipalName": "brian.ellison_harris-jackson.org#EXT#@hexent.onmicrosoft.com",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "oid",
+          "value": "9cc33181-260b-4bdc-b93d-513743dc624b"
+        },
+        {
+          "key": "tid",
+          "value": "67c52e8a-d500-4e95-96da-7724b6c538d4"
+        },
+        {
+          "key": "ipaddr",
+          "value": "198.51.100.11"
+        },
+        {
+          "key": "wids",
+          "value": "62e90394-69f5-4237-9190-012177145e10"
+        },
+        {
+          "key": "InvitationId",
+          "value": "df6ed935-1bdb-45fc-a9ef-c8a5e21b9b9e"
+        },
+        {
+          "key": "invitedUserEmailAddress",
+          "value": "brian.ellison@harris-jackson.org"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:32:37.3237021Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add service principal credentials",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "40.81.12.211",
+    "correlationId": "a07ff10d-5a09-42d3-843d-7edb454dbe8c",
+    "identity": "Managed Service Identity",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_a07ff10d-5a09-42d3-843d-7edb454dbe8c_129M9_292449582",
+      "category": "ApplicationManagement",
+      "correlationId": "a07ff10d-5a09-42d3-843d-7edb454dbe8c",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add service principal credentials",
+      "activityDateTime": "2026-03-10T08:32:37.3237021+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "app": {
+          "appId": null,
+          "displayName": "Managed Service Identity",
+          "servicePrincipalId": "f2faff56-eb0f-4c4b-acb5-c573108c55e6",
+          "servicePrincipalName": null
+        }
+      },
+      "targetResources": [
+        {
+          "id": "9e5f75dd-4f57-45d3-9679-e8cb26bb9ad3",
+          "displayName": "vm-prod-app-01",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "KeyDescription",
+              "oldValue": "[\"[KeyIdentifier=a1b8ef5c-53bd-4766-9ba5-2f32236a0c18,KeyType=AsymmetricX509Cert,KeyUsage=Verify,DisplayName=CN=aad6c05c-63da-4cf6-bb72-033abb3f035a]\",\"[KeyIdentifier=6f1af4fc-fced-44c2-a5cf-6756e496599f,KeyType=AsymmetricX509Cert,KeyUsage=Verify,DisplayName=CN=aad6c05c-63da-4cf6-bb72-033abb3f035a]\"]",
+              "newValue": "[\"[KeyIdentifier=6f1af4fc-fced-44c2-a5cf-6756e496599f,KeyType=AsymmetricX509Cert,KeyUsage=Verify,DisplayName=CN=aad6c05c-63da-4cf6-bb72-033abb3f035a]\",\"[KeyIdentifier=a1b8ef5c-53bd-4766-9ba5-2f32236a0c18,KeyType=AsymmetricX509Cert,KeyUsage=Verify,DisplayName=CN=aad6c05c-63da-4cf6-bb72-033abb3f035a]\",\"[KeyIdentifier=33ff8207-5aca-4222-98e8-9bdb2110cbaa,KeyType=AsymmetricX509Cert,KeyUsage=Verify,DisplayName=CN=aad6c05c-63da-4cf6-bb72-033abb3f035a]\"]"
+            },
+            {
+              "displayName": "Included Updated Properties",
+              "oldValue": null,
+              "newValue": "\"KeyDescription\""
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"aad6c05c-63da-4cf6-bb72-033abb3f035a;https://identity.azure.net/q9vs9fCEf3let2iKp4mbnxB7x36Oz1pcK0dBTlJGCbC=\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "Microsoft Azure Graph Client Library 2.1.17-internal"
+        },
+        {
+          "key": "AppId",
+          "value": "aad6c05c-63da-4cf6-bb72-033abb3f035a"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:33:11.7848214Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Reset password (by admin)",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "resultDescription": "None",
+    "durationMs": 0,
+    "callerIpAddress": "20.190.182.137",
+    "correlationId": "bcf635ad-0507-409b-8fd1-0421fad3b1cb",
+    "Level": 4,
+    "properties": {
+      "id": "SSPR_bcf635ad-0507-409b-8fd1-0421fad3b1cb_ZRXAR_46382083",
+      "category": "UserManagement",
+      "correlationId": "bcf635ad-0507-409b-8fd1-0421fad3b1cb",
+      "result": "success",
+      "resultReason": "None",
+      "activityDisplayName": "Reset password (by admin)",
+      "activityDateTime": "2026-03-10T08:33:11.7848214+00:00",
+      "loggedByService": "Self-service Password Management",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "089e7bea-7077-42e1-a771-ecfcad82e747",
+          "displayName": null,
+          "userPrincipalName": "tnguyen@hexent-logistics.com",
+          "ipAddress": "20.190.182.137",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "9cc33181-260b-4bdc-b93d-513743dc624b",
+          "displayName": "Julie Martin",
+          "type": "User",
+          "userPrincipalName": "jmartin@hexent-logistics.com",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "OnPremisesAgent",
+          "value": "None"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:33:39.5798862Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "e11cf6ed-b9eb-4a64-9317-5747325fe995",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_e11cf6ed-b9eb-4a64-9317-5747325fe995_BZKVH_97803305",
+      "category": "RoleManagement",
+      "correlationId": "e11cf6ed-b9eb-4a64-9317-5747325fe995",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add member to role",
+      "activityDateTime": "2026-03-10T08:33:39.5798862+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "089e7bea-7077-42e1-a771-ecfcad82e747",
+          "displayName": null,
+          "userPrincipalName": "tnguyen@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "4ef2f23f-7746-46c6-91df-9af580347753",
+          "displayName": null,
+          "type": "User",
+          "userPrincipalName": "bjackson@hexent-logistics.com",
+          "modifiedProperties": [
+            {
+              "displayName": "Role.ObjectID",
+              "oldValue": null,
+              "newValue": "\"f97c0162-96c6-4019-bd77-07c1ff27c926\""
+            },
+            {
+              "displayName": "Role.DisplayName",
+              "oldValue": null,
+              "newValue": "\"User Administrator\""
+            },
+            {
+              "displayName": "Role.TemplateId",
+              "oldValue": null,
+              "newValue": "\"fe930be7-5e62-47db-91af-98c3a49a38b1\""
+            },
+            {
+              "displayName": "Role.WellKnownObjectName",
+              "oldValue": null,
+              "newValue": "\"UserAccountAdmins\""
+            }
+          ],
+          "administrativeUnits": []
+        },
+        {
+          "id": "f97c0162-96c6-4019-bd77-07c1ff27c926",
+          "displayName": null,
+          "type": "Role",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": []
+    }
+  },
+  {
+    "time": "2026-03-10T08:34:00.9691009Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "User started security info registration",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "resultDescription": "User started the registration for Mobile Phone SMS",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "e0459b85-5188-4045-a843-bb3bfd923808",
+    "Level": 4,
+    "properties": {
+      "id": "IAMUX_e0459b85-5188-4045-a843-bb3bfd923808_87GXU_19025542",
+      "category": "UserManagement",
+      "correlationId": "e0459b85-5188-4045-a843-bb3bfd923808",
+      "result": "success",
+      "resultReason": "User started the registration for Mobile Phone SMS",
+      "activityDisplayName": "User started security info registration",
+      "activityDateTime": "2026-03-10T08:34:00.9691009+00:00",
+      "loggedByService": "Authentication Methods",
+      "operationType": "Add",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "deebf59e-d9bd-445b-8d98-9e661e1f8cc0",
+          "displayName": null,
+          "userPrincipalName": "pclarke@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "deebf59e-d9bd-445b-8d98-9e661e1f8cc0",
+          "displayName": "pclarke",
+          "type": "User",
+          "userPrincipalName": "pclarke@hexent-logistics.com",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": []
+    }
+  },
+  {
+    "time": "2026-03-10T08:34:27.1021009Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "User registered security info",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "resultDescription": "User registered Mobile Phone SMS",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "ddb6d903-bd41-4212-a8f3-e69e3e95a614",
+    "Level": 4,
+    "properties": {
+      "id": "IAMUX_ddb6d903-bd41-4212-a8f3-e69e3e95a614_M2N2F_114424738",
+      "category": "UserManagement",
+      "correlationId": "ddb6d903-bd41-4212-a8f3-e69e3e95a614",
+      "result": "success",
+      "resultReason": "User registered Mobile Phone SMS",
+      "activityDisplayName": "User registered security info",
+      "activityDateTime": "2026-03-10T08:34:27.1021009+00:00",
+      "loggedByService": "Authentication Methods",
+      "operationType": "Add",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "deebf59e-d9bd-445b-8d98-9e661e1f8cc0",
+          "displayName": null,
+          "userPrincipalName": "pclarke@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "deebf59e-d9bd-445b-8d98-9e661e1f8cc0",
+          "displayName": "pclarke",
+          "type": "User",
+          "userPrincipalName": "pclarke@hexent-logistics.com",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": []
+    }
+  },
+  {
+    "time": "2026-03-10T08:34:21.9431230Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Enable account",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "dc308493-1617-4f13-8f2f-01bd530ad960",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_dc308493-1617-4f13-8f2f-01bd530ad960_DAUZQ_20444902",
+      "category": "UserManagement",
+      "correlationId": "dc308493-1617-4f13-8f2f-01bd530ad960",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Enable account",
+      "activityDateTime": "2026-03-10T08:34:21.943123+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "089e7bea-7077-42e1-a771-ecfcad82e747",
+          "displayName": null,
+          "userPrincipalName": "tnguyen@hexent-logistics.com",
+          "ipAddress": "198.51.100.11",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "55950810-eae6-451c-9cdc-102eb4e0f9e7",
+          "displayName": null,
+          "type": "User",
+          "userPrincipalName": "hherman@hexent-logistics.com",
+          "modifiedProperties": [
+            {
+              "displayName": "AccountEnabled",
+              "oldValue": "[false]",
+              "newValue": "[true]"
+            },
+            {
+              "displayName": "Included Updated Properties",
+              "oldValue": null,
+              "newValue": "\"AccountEnabled\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": []
+    }
+  },
+  {
+    "time": "2026-03-10T08:35:05.5818788Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add service principal",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.10",
+    "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5_6OE5C_196190897",
+      "category": "ApplicationManagement",
+      "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add service principal",
+      "activityDateTime": "2026-03-10T08:35:05.5818788+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Add",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "110e97f4-c10f-4d42-84bd-1bd67621c79e",
+          "displayName": null,
+          "userPrincipalName": "mwillis@hexent-logistics.com",
+          "ipAddress": "198.51.100.10",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "f9e12f14-ec68-4b32-984a-8063d15af4d8",
+          "displayName": "Calendly",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "AccountEnabled",
+              "oldValue": "[]",
+              "newValue": "[true]"
+            },
+            {
+              "displayName": "AppAddress",
+              "oldValue": "[]",
+              "newValue": "[{\"AddressType\":0,\"Address\":\"https://calendly.com/auth/microsoft/callback\",\"ReplyAddressClientType\":1,\"ReplyAddressIndex\":null,\"IsReplyAddressDefault\":false}]"
+            },
+            {
+              "displayName": "AppPrincipalId",
+              "oldValue": "[]",
+              "newValue": "[\"1e48bc23-6856-451e-a91d-c82fd8173e30\"]"
+            },
+            {
+              "displayName": "DisplayName",
+              "oldValue": "[]",
+              "newValue": "[\"Calendly\"]"
+            },
+            {
+              "displayName": "ServicePrincipalName",
+              "oldValue": "[]",
+              "newValue": "[\"1e48bc23-6856-451e-a91d-c82fd8173e30\"]"
+            },
+            {
+              "displayName": "Credential",
+              "oldValue": "[]",
+              "newValue": "[{\"CredentialType\":2,\"KeyStoreId\":\"291154f0-a9f5-45bb-87be-9c8ee5b6d62c\",\"KeyGroupId\":\"291154f0-a9f5-45bb-87be-9c8ee5b6d62c\"}]"
+            },
+            {
+              "displayName": "Included Updated Properties",
+              "oldValue": null,
+              "newValue": "\"AccountEnabled, AppAddress, AppPrincipalId, DisplayName, ServicePrincipalName, Credential\""
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"1e48bc23-6856-451e-a91d-c82fd8173e30\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "EvoSTS"
+        },
+        {
+          "key": "AppId",
+          "value": "1e48bc23-6856-451e-a91d-c82fd8173e30"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:35:05.7228788Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add delegated permission grant",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.10",
+    "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5_6OE5C_196191542",
+      "category": "ApplicationManagement",
+      "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add delegated permission grant",
+      "activityDateTime": "2026-03-10T08:35:05.7228788+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "110e97f4-c10f-4d42-84bd-1bd67621c79e",
+          "displayName": null,
+          "userPrincipalName": "mwillis@hexent-logistics.com",
+          "ipAddress": "198.51.100.10",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "38f51cf0-ea3c-48fa-ae8f-25adeafc03aa",
+          "displayName": "Microsoft Graph",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "DelegatedPermissionGrant.Scope",
+              "oldValue": null,
+              "newValue": "\"openid profile email offline_access User.Read Calendars.ReadWrite\""
+            },
+            {
+              "displayName": "DelegatedPermissionGrant.ConsentType",
+              "oldValue": null,
+              "newValue": "\"Principal\""
+            },
+            {
+              "displayName": "ServicePrincipal.ObjectID",
+              "oldValue": null,
+              "newValue": "\"f9e12f14-ec68-4b32-984a-8063d15af4d8\""
+            },
+            {
+              "displayName": "ServicePrincipal.DisplayName",
+              "oldValue": null,
+              "newValue": null
+            },
+            {
+              "displayName": "ServicePrincipal.AppId",
+              "oldValue": null,
+              "newValue": null
+            },
+            {
+              "displayName": "ServicePrincipal.Name",
+              "oldValue": null,
+              "newValue": null
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"00000003-0000-0000-c000-000000000000/ags.windows.net;00000003-0000-0000-c000-000000000000;https://canary.graph.microsoft.com;https://graph.microsoft.com;https://ags.windows.net;https://graph.microsoft.us;https://graph.microsoft.com/;https://dod-graph.microsoft.us;https://canary.graph.microsoft.com/;https://graph.microsoft.us/;https://dod-graph.microsoft.us/\""
+            }
+          ],
+          "administrativeUnits": []
+        },
+        {
+          "id": "f9e12f14-ec68-4b32-984a-8063d15af4d8",
+          "displayName": null,
+          "type": "ServicePrincipal",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "EvoSTS"
+        },
+        {
+          "key": "AppId",
+          "value": "00000003-0000-0000-c000-000000000000"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:35:05.9008788Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Add app role assignment grant to user",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.10",
+    "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5_6OE5C_196192118",
+      "category": "UserManagement",
+      "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Add app role assignment grant to user",
+      "activityDateTime": "2026-03-10T08:35:05.9008788+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "110e97f4-c10f-4d42-84bd-1bd67621c79e",
+          "displayName": null,
+          "userPrincipalName": "mwillis@hexent-logistics.com",
+          "ipAddress": "198.51.100.10",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "f9e12f14-ec68-4b32-984a-8063d15af4d8",
+          "displayName": "Calendly",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "AppRole.Id",
+              "oldValue": null,
+              "newValue": "\"00000000-0000-0000-0000-000000000000\""
+            },
+            {
+              "displayName": "AppRole.Value",
+              "oldValue": null,
+              "newValue": "\"\""
+            },
+            {
+              "displayName": "AppRole.DisplayName",
+              "oldValue": null,
+              "newValue": "\"\""
+            },
+            {
+              "displayName": "AppRoleAssignment.CreatedDateTime",
+              "oldValue": null,
+              "newValue": "\"2026-03-10T08:35:05.9008788Z\""
+            },
+            {
+              "displayName": "AppRoleAssignment.LastModifiedDateTime",
+              "oldValue": null,
+              "newValue": "\"2026-03-10T08:35:05.9008788Z\""
+            },
+            {
+              "displayName": "User.ObjectID",
+              "oldValue": null,
+              "newValue": "\"110e97f4-c10f-4d42-84bd-1bd67621c79e\""
+            },
+            {
+              "displayName": "User.UPN",
+              "oldValue": null,
+              "newValue": "\"mwillis@hexent-logistics.com\""
+            },
+            {
+              "displayName": "User.PUID",
+              "oldValue": null,
+              "newValue": "\"1003E9462CEDB34C\""
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"1e48bc23-6856-451e-a91d-c82fd8173e30\""
+            }
+          ],
+          "administrativeUnits": []
+        },
+        {
+          "id": "110e97f4-c10f-4d42-84bd-1bd67621c79e",
+          "displayName": null,
+          "type": "User",
+          "userPrincipalName": "mwillis@hexent-logistics.com",
+          "modifiedProperties": [],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "EvoSTS"
+        },
+        {
+          "key": "AppId",
+          "value": "1e48bc23-6856-451e-a91d-c82fd8173e30"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:35:05.9018788Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Consent to application",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.10",
+    "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5_6OE5C_196192589",
+      "category": "ApplicationManagement",
+      "correlationId": "dfb8f1ed-8fd5-4556-a0f4-c70ffdf5d6f5",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Consent to application",
+      "activityDateTime": "2026-03-10T08:35:05.9018788+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Assign",
+      "userAgent": null,
+      "initiatedBy": {
+        "user": {
+          "id": "110e97f4-c10f-4d42-84bd-1bd67621c79e",
+          "displayName": null,
+          "userPrincipalName": "mwillis@hexent-logistics.com",
+          "ipAddress": "198.51.100.10",
+          "roles": []
+        }
+      },
+      "targetResources": [
+        {
+          "id": "f9e12f14-ec68-4b32-984a-8063d15af4d8",
+          "displayName": "Calendly",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "ConsentContext.IsAdminConsent",
+              "oldValue": null,
+              "newValue": "\"False\""
+            },
+            {
+              "displayName": "ConsentContext.IsAppOnly",
+              "oldValue": null,
+              "newValue": "\"False\""
+            },
+            {
+              "displayName": "ConsentContext.OnBehalfOfAll",
+              "oldValue": null,
+              "newValue": "\"False\""
+            },
+            {
+              "displayName": "ConsentContext.Tags",
+              "oldValue": null,
+              "newValue": "\"WindowsAzureActiveDirectoryIntegratedApp\""
+            },
+            {
+              "displayName": "ConsentAction.Permissions",
+              "oldValue": null,
+              "newValue": "\"[] => [[Id: AAAAAAAAAAAAAAAAAAAAAPAc9Tg86vpIro8lrer8A6r0lw4RD8FCTYS9G9Z2Icee, ClientId: 00000000-0000-0000-0000-000000000000, PrincipalId: 110e97f4-c10f-4d42-84bd-1bd67621c79e, ResourceId: 38f51cf0-ea3c-48fa-ae8f-25adeafc03aa, ConsentType: Principal, Scope: openid profile email offline_access User.Read Calendars.ReadWrite, CreatedDateTime: , LastModifiedDateTime ]]; \""
+            },
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"1e48bc23-6856-451e-a91d-c82fd8173e30\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "EvoSTS"
+        },
+        {
+          "key": "AppId",
+          "value": "1e48bc23-6856-451e-a91d-c82fd8173e30"
+        }
+      ]
+    }
+  },
+  {
+    "time": "2026-03-10T08:38:17.9867549Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Update service principal",
+    "operationVersion": "1.0",
+    "category": "AuditLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "40.81.8.240",
+    "correlationId": "e9e0c6bf-8930-4bcb-a0af-69853ef87550",
+    "identity": "Managed Service Identity",
+    "Level": 4,
+    "properties": {
+      "id": "Directory_e9e0c6bf-8930-4bcb-a0af-69853ef87550_2EKZM_138478855",
+      "category": "ApplicationManagement",
+      "correlationId": "e9e0c6bf-8930-4bcb-a0af-69853ef87550",
+      "result": "success",
+      "resultReason": "",
+      "activityDisplayName": "Update service principal",
+      "activityDateTime": "2026-03-10T08:38:17.9867549+00:00",
+      "loggedByService": "Core Directory",
+      "operationType": "Update",
+      "userAgent": null,
+      "initiatedBy": {
+        "app": {
+          "appId": null,
+          "displayName": "Managed Service Identity",
+          "servicePrincipalId": "f2faff56-eb0f-4c4b-acb5-c573108c55e6",
+          "servicePrincipalName": null
+        }
+      },
+      "targetResources": [
+        {
+          "id": "9983d490-0bf4-42dd-9fb0-36a94872206d",
+          "displayName": "vm-prod-app-02",
+          "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {
+              "displayName": "TargetId.ServicePrincipalNames",
+              "oldValue": null,
+              "newValue": "\"22946768-7e13-4335-a99d-31815ff10090;https://identity.azure.net/inYrpfl1ArgtSni1RRCOwZQOd68YViDijXhA1DFilOi=\""
+            }
+          ],
+          "administrativeUnits": []
+        }
+      ],
+      "additionalDetails": [
+        {
+          "key": "User-Agent",
+          "value": "Microsoft Azure Graph Client Library 2.1.17-internal"
+        },
+        {
+          "key": "AppId",
+          "value": "22946768-7e13-4335-a99d-31815ff10090"
+        }
+      ]
+    }
+  }
+]

@@ -30,6 +30,9 @@ flowchart LR
   alerts should have fired.
 * **Formats checked against real logs** from real product instances.
 
+**Have an overview of the generated logs:** the [`samples/`](samples) folder has example logs for
+every source, exactly as loggen writes them.
+
 ## Quick start
 
 Requirements: Docker with Compose v2, and Internet access on first start.

@@ -1,0 +1,12 @@
+<86>Mar 10 09:30:00 hexent-web02 CRON[5932]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+<86>Mar 10 09:30:00 hexent-web02 CRON[5932]: pam_unix(cron:session): session closed for user root
+<86>Mar 10 09:30:10 hexent-bastion01 sshd[15808]: Accepted password for jjones from 214.36.113.5 port 55457 ssh2
+<86>Mar 10 09:30:10 hexent-bastion01 sshd[15808]: pam_unix(sshd:session): session opened for user jjones(uid=1121) by (uid=0)
+<86>Mar 10 09:31:08 hexent-app01 sshd[11920]: Accepted publickey for jmartin from 10.10.21.58 port 64816 ssh2: ED25519 SHA256:qdXl6ny0e7YKEkF0K+LvaYszLRJkdhgxWkHRMJXFHIV
+<86>Mar 10 09:31:08 hexent-app01 sshd[11920]: pam_unix(sshd:session): session opened for user jmartin(uid=1100) by (uid=0)
+<84>Mar 10 09:31:43 hexent-app02 sshd[21848]: Invalid user postgres from 105.68.126.130 port 62522
+<84>Mar 10 09:31:43 hexent-app02 sshd[21848]: pam_unix(sshd:auth): check pass; user unknown
+<84>Mar 10 09:31:43 hexent-app02 sshd[21848]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=105.68.126.130
+<84>Mar 10 09:31:43 hexent-app02 sshd[21848]: Failed password for invalid user postgres from 105.68.126.130 port 63138 ssh2
+<86>Mar 10 09:32:41 hexent-bastion01 sshd[4532]: Invalid user deploy from 174.247.87.226 port 54019
+<86>Mar 10 09:32:41 hexent-bastion01 sshd[4532]: Connection closed by invalid user deploy 174.247.87.226 port 54019 [preauth]

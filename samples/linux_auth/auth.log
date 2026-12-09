@@ -1,0 +1,63 @@
+2026-03-10T09:30:00.000000+01:00 hexent-web02 CRON[5932]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+2026-03-10T09:30:00.000249+01:00 hexent-web02 CRON[5932]: pam_unix(cron:session): session closed for user root
+2026-03-10T09:30:10.795638+01:00 hexent-bastion01 sshd[15808]: Accepted password for jjones from 214.36.113.5 port 55457 ssh2
+2026-03-10T09:30:10.796221+01:00 hexent-bastion01 sshd[15808]: pam_unix(sshd:session): session opened for user jjones(uid=1121) by (uid=0)
+2026-03-10T09:31:08.547649+01:00 hexent-app01 sshd[11920]: Accepted publickey for jmartin from 10.10.21.58 port 64816 ssh2: ED25519 SHA256:qdXl6ny0e7YKEkF0K+LvaYszLRJkdhgxWkHRMJXFHIV
+2026-03-10T09:31:08.548227+01:00 hexent-app01 sshd[11920]: pam_unix(sshd:session): session opened for user jmartin(uid=1100) by (uid=0)
+2026-03-10T09:31:43.921196+01:00 hexent-app02 sshd[21848]: Invalid user postgres from 105.68.126.130 port 62522
+2026-03-10T09:31:43.921740+01:00 hexent-app02 sshd[21848]: pam_unix(sshd:auth): check pass; user unknown
+2026-03-10T09:31:43.922489+01:00 hexent-app02 sshd[21848]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=105.68.126.130
+2026-03-10T09:31:43.922610+01:00 hexent-app02 sshd[21848]: Failed password for invalid user postgres from 105.68.126.130 port 63138 ssh2
+2026-03-10T09:32:41.458516+01:00 hexent-bastion01 sshd[4532]: Invalid user deploy from 174.247.87.226 port 54019
+2026-03-10T09:32:41.459319+01:00 hexent-bastion01 sshd[4532]: Connection closed by invalid user deploy 174.247.87.226 port 54019 [preauth]
+2026-03-10T09:33:18.078700+01:00 hexent-git01 sshd[11876]: Received disconnect from 10.10.20.220 port 64257:11: disconnected by user
+2026-03-10T09:33:18.079182+01:00 hexent-git01 sshd[11876]: Disconnected from user tnguyen 10.10.20.220 port 64257
+2026-03-10T09:33:18.079979+01:00 hexent-git01 sshd[11876]: pam_unix(sshd:session): session closed for user tnguyen
+2026-03-10T09:34:04.667599+01:00 hexent-bastion01 sudo: tnguyen : TTY=pts/2 ; PWD=/home/tnguyen ; USER=root ; COMMAND=/usr/bin/apt-get update
+2026-03-10T09:34:04.668284+01:00 hexent-bastion01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by tnguyen(uid=1101)
+2026-03-10T09:34:04.668873+01:00 hexent-bastion01 sudo: pam_unix(sudo:session): session closed for user root
+2026-03-10T09:34:12.929101+01:00 hexent-bastion01 useradd[5196]: new group: name=sysupdate, GID=1001
+2026-03-10T09:34:12.929521+01:00 hexent-bastion01 useradd[5196]: new user: name=sysupdate, UID=1001, GID=1001, home=/home/sysupdate, shell=/bin/bash, from=/dev/pts/0
+2026-03-10T09:34:32.366553+01:00 hexent-bastion01 usermod[23012]: add 'sysupdate' to group 'sudo'
+2026-03-10T09:34:32.367243+01:00 hexent-bastion01 usermod[23012]: add 'sysupdate' to shadow group 'sudo'
+2026-03-10T09:34:43.926813+01:00 hexent-proxy01 CRON[26144]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+2026-03-10T09:34:43.927165+01:00 hexent-proxy01 CRON[26144]: pam_unix(cron:session): session closed for user root
+2026-03-10T09:35:30.865779+01:00 hexent-git01 sshd[29560]: Accepted password for dgaines from 17.140.93.224 port 58757 ssh2
+2026-03-10T09:35:30.866096+01:00 hexent-git01 sshd[29560]: pam_unix(sshd:session): session opened for user dgaines(uid=1110) by (uid=0)
+2026-03-10T09:36:04.600407+01:00 hexent-app01 sshd[7992]: Accepted publickey for jmartin from 10.10.21.58 port 56649 ssh2: ED25519 SHA256:qdXl6ny0e7YKEkF0K+LvaYszLRJkdhgxWkHRMJXFHIV
+2026-03-10T09:36:04.600956+01:00 hexent-app01 sshd[7992]: pam_unix(sshd:session): session opened for user jmartin(uid=1100) by (uid=0)
+2026-03-10T09:37:00.919347+01:00 hexent-app01 sshd[31672]: Invalid user oracle from 173.60.3.139 port 55991
+2026-03-10T09:37:00.919513+01:00 hexent-app01 sshd[31672]: pam_unix(sshd:auth): check pass; user unknown
+2026-03-10T09:37:00.919987+01:00 hexent-app01 sshd[31672]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=173.60.3.139
+2026-03-10T09:37:00.920512+01:00 hexent-app01 sshd[31672]: Failed password for invalid user oracle from 173.60.3.139 port 58885 ssh2
+2026-03-10T09:37:54.164177+01:00 hexent-bastion01 sshd[27780]: Did not receive identification string from 215.45.2.120 port 56817
+2026-03-10T09:38:19.372218+01:00 hexent-app01 sshd[21676]: Received disconnect from 10.10.20.220 port 53083:11: disconnected by user
+2026-03-10T09:38:19.372776+01:00 hexent-app01 sshd[21676]: Disconnected from user tnguyen 10.10.20.220 port 53083
+2026-03-10T09:38:19.373541+01:00 hexent-app01 sshd[21676]: pam_unix(sshd:session): session closed for user tnguyen
+2026-03-10T09:39:17.593944+01:00 hexent-git01 sudo: tnguyen : TTY=pts/2 ; PWD=/home/tnguyen ; USER=root ; COMMAND=/usr/bin/systemctl status app.service
+2026-03-10T09:39:17.594075+01:00 hexent-git01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by tnguyen(uid=1101)
+2026-03-10T09:39:17.594787+01:00 hexent-git01 sudo: pam_unix(sudo:session): session closed for user root
+2026-03-10T09:40:15.104909+01:00 hexent-app02 useradd[19900]: new group: name=sysupdate, GID=1001
+2026-03-10T09:40:15.105806+01:00 hexent-app02 useradd[19900]: new user: name=sysupdate, UID=1001, GID=1001, home=/home/sysupdate, shell=/bin/bash, from=/dev/pts/2
+2026-03-10T09:41:09.042037+01:00 hexent-app01 usermod[16148]: add 'sysupdate' to group 'sudo'
+2026-03-10T09:41:09.042819+01:00 hexent-app01 usermod[16148]: add 'sysupdate' to shadow group 'sudo'
+2026-03-10T09:41:27.780460+01:00 hexent-git01 CRON[17924]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+2026-03-10T09:41:27.781267+01:00 hexent-git01 CRON[17924]: pam_unix(cron:session): session closed for user root
+2026-03-10T09:41:44.492649+01:00 hexent-app02 sshd[31468]: Accepted password for llee from 197.78.67.192 port 56491 ssh2
+2026-03-10T09:41:44.493320+01:00 hexent-app02 sshd[31468]: pam_unix(sshd:session): session opened for user llee(uid=1145) by (uid=0)
+2026-03-10T09:42:13.913117+01:00 hexent-bastion01 sshd[1472]: Accepted publickey for jmartin from 10.10.21.58 port 56965 ssh2: ED25519 SHA256:qdXl6ny0e7YKEkF0K+LvaYszLRJkdhgxWkHRMJXFHIV
+2026-03-10T09:42:13.913206+01:00 hexent-bastion01 sshd[1472]: pam_unix(sshd:session): session opened for user jmartin(uid=1100) by (uid=0)
+2026-03-10T09:42:54.001866+01:00 hexent-app01 sshd[25136]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=220.34.97.226  user=root
+2026-03-10T09:42:54.002080+01:00 hexent-app01 sshd[25136]: Failed password for root from 220.34.97.226 port 64606 ssh2
+2026-03-10T09:43:34.150949+01:00 hexent-bastion01 sshd[13032]: Received disconnect from 41.164.127.121 port 62096:11: Bye Bye [preauth]
+2026-03-10T09:43:34.151199+01:00 hexent-bastion01 sshd[13032]: Disconnected from authenticating user root 41.164.127.121 port 62096 [preauth]
+2026-03-10T09:44:13.245669+01:00 hexent-app01 sshd[4904]: Received disconnect from 10.10.21.58 port 49317:11: disconnected by user
+2026-03-10T09:44:13.245715+01:00 hexent-app01 sshd[4904]: Disconnected from user jmartin 10.10.21.58 port 49317
+2026-03-10T09:44:13.246221+01:00 hexent-app01 sshd[4904]: pam_unix(sshd:session): session closed for user jmartin
+2026-03-10T09:44:52.423317+01:00 hexent-app02 sudo: jmartin : TTY=pts/2 ; PWD=/home/jmartin ; USER=root ; COMMAND=/usr/bin/apt-get update
+2026-03-10T09:44:52.423714+01:00 hexent-app02 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by jmartin(uid=1100)
+2026-03-10T09:44:52.423794+01:00 hexent-app02 sudo: pam_unix(sudo:session): session closed for user root
+2026-03-10T09:45:25.625155+01:00 hexent-app01 useradd[30064]: new group: name=sysupdate, GID=1001
+2026-03-10T09:45:25.625440+01:00 hexent-app01 useradd[30064]: new user: name=sysupdate, UID=1001, GID=1001, home=/home/sysupdate, shell=/bin/bash, from=/dev/pts/3
+2026-03-10T09:46:22.744269+01:00 hexent-bastion01 usermod[20420]: add 'sysupdate' to group 'sudo'
+2026-03-10T09:46:22.744760+01:00 hexent-bastion01 usermod[20420]: add 'sysupdate' to shadow group 'sudo'

@@ -1,0 +1,158 @@
+[
+  {
+    "time": "2026-03-10T08:30:00.0000000Z",
+    "resourceId": "/tenants/67c52e8a-d500-4e95-96da-7724b6c538d4/providers/Microsoft.aadiam",
+    "operationName": "Sign-in activity",
+    "operationVersion": "1.0",
+    "category": "SignInLogs",
+    "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+    "resultType": "0",
+    "resultSignature": "None",
+    "durationMs": 0,
+    "callerIpAddress": "198.51.100.11",
+    "correlationId": "66b49b50-82a9-4d65-b068-c8c41a9a0626",
+    "identity": "Carl Anderson",
+    "Level": 4,
+    "location": "FR",
+    "properties": {
+      "id": "382720d6-67b3-4590-acc3-2dfa54994316",
+      "createdDateTime": "2026-03-10T08:30:00.0000000+00:00",
+      "userDisplayName": "Carl Anderson",
+      "userPrincipalName": "canderson@hexent-logistics.com",
+      "userId": "4b28581a-5aeb-471e-9b8c-464ca4aabff4",
+      "appId": "5d661950-3475-41cd-a2c3-d671a3162bc1",
+      "appDisplayName": "Microsoft Outlook",
+      "ipAddress": "198.51.100.11",
+      "status": {
+        "errorCode": 0,
+        "additionalDetails": "MFA requirement satisfied by claim in the token"
+      },
+      "clientAppUsed": "Mobile Apps and Desktop clients",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+      "deviceDetail": {
+        "deviceId": "a0df0566-3b1b-43da-9400-8be0a59251ba",
+        "displayName": "HEXENT-WKS-044",
+        "operatingSystem": "Windows10",
+        "browser": "Edge 131.0.0",
+        "isCompliant": true,
+        "isManaged": true,
+        "trustType": "Hybrid Azure AD joined"
+      },
+      "location": {
+        "city": "Lille",
+        "state": "Hauts-de-France",
+        "countryOrRegion": "FR",
+        "geoCoordinates": {
+          "latitude": 50.6292,
+          "longitude": 3.0573
+        }
+      },
+      "correlationId": "66b49b50-82a9-4d65-b068-c8c41a9a0626",
+      "conditionalAccessStatus": "success",
+      "appliedConditionalAccessPolicies": [
+        {
+          "id": "6d483001-7b11-4aac-a490-dc60a6235d9b",
+          "displayName": "CA001 - Require MFA for all users",
+          "enforcedGrantControls": [
+            "Mfa"
+          ],
+          "enforcedSessionControls": [],
+          "result": "success"
+        },
+        {
+          "id": "85b65a3c-1a63-4d2a-985c-0fefa0e94596",
+          "displayName": "CA002 - Block legacy authentication",
+          "enforcedGrantControls": [
+            "Block"
+          ],
+          "enforcedSessionControls": [],
+          "result": "notApplied"
+        },
+        {
+          "id": "4d8f47fc-d021-43e0-a0b9-23cd1ba97b58",
+          "displayName": "CA003 - Admins require compliant device",
+          "enforcedGrantControls": [
+            "RequireCompliantDevice"
+          ],
+          "enforcedSessionControls": [],
+          "result": "notApplied"
+        }
+      ],
+      "originalRequestId": "11839c51-e76b-456a-b47c-99ddf033b0cb",
+      "isInteractive": true,
+      "tokenIssuerName": "",
+      "tokenIssuerType": "AzureAD",
+      "authenticationProcessingDetails": [
+        {
+          "key": "Legacy TLS (TLS 1.0, 1.1, 3DES)",
+          "value": "False"
+        },
+        {
+          "key": "Is CAE Token",
+          "value": "False"
+        }
+      ],
+      "networkLocationDetails": [
+        {
+          "networkType": "trustedNamedLocation",
+          "networkNames": [
+            "HQ egress"
+          ]
+        }
+      ],
+      "processingTimeInMilliseconds": 61,
+      "riskDetail": "none",
+      "riskLevelAggregated": "none",
+      "riskLevelDuringSignIn": "none",
+      "riskState": "none",
+      "riskEventTypes": [],
+      "riskEventTypes_v2": [],
+      "resourceDisplayName": "Office 365 Exchange Online",
+      "resourceId": "00000002-0000-0ff1-ce00-000000000000",
+      "resourceTenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+      "homeTenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+      "authenticationDetails": [
+        {
+          "authenticationStepDateTime": "2026-03-10T08:30:00.0000000+00:00",
+          "authenticationMethod": "Previously satisfied",
+          "succeeded": true,
+          "authenticationStepResultDetail": "First factor requirement satisfied by claim in the token",
+          "authenticationStepRequirement": "Primary authentication",
+          "StatusSequence": 0,
+          "RequestSequence": 0
+        },
+        {
+          "authenticationStepDateTime": "2026-03-10T08:30:00.0000000+00:00",
+          "authenticationMethod": "Previously satisfied",
+          "succeeded": true,
+          "authenticationStepResultDetail": "MFA requirement satisfied by claim in the token",
+          "authenticationStepRequirement": "Primary authentication",
+          "StatusSequence": 0,
+          "RequestSequence": 1
+        }
+      ],
+      "authenticationRequirementPolicies": [],
+      "authenticationRequirement": "multiFactorAuthentication",
+      "alternateSignInName": "canderson@hexent-logistics.com",
+      "signInIdentifier": "canderson@hexent-logistics.com",
+      "servicePrincipalId": "",
+      "userType": "Member",
+      "flaggedForReview": false,
+      "isTenantRestricted": false,
+      "autonomousSystemNumber": 3215,
+      "crossTenantAccessType": "none",
+      "privateLinkDetails": {},
+      "uniqueTokenIdentifier": "xbTJE_pSD9lLGWRz0DkB1l",
+      "incomingTokenType": "none",
+      "authenticationProtocol": "none",
+      "tenantId": "67c52e8a-d500-4e95-96da-7724b6c538d4",
+      "appServicePrincipalId": null,
+      "resourceServicePrincipalId": "d23ebb31-80f3-4473-823f-8053f58017a6",
+      "clientCredentialType": "none",
+      "managedIdentityType": "none",
+      "rngcStatus": 0,
+      "ssoExtensionVersion": "",
+      "sessionId": "e20b7a8c-353b-4047-a942-7fee0b024182"
+    }
+  }
+]
