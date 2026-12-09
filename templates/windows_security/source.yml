@@ -1,0 +1,16 @@
+description: Windows Security event log (Microsoft-Windows-Security-Auditing), one XML event per line
+windows: true
+syslog_format: body         # raw XML per line; set rfc5424 on the output to add a syslog header
+file_format: body
+facility: local1
+severity: info
+rate: 3.0
+templates:
+  logon_4624: 30
+  logoff_4634: 15
+  kerberos_tgt_4768: 12
+  kerberos_tgs_4769: 20
+  ntlm_4776: 8
+  process_4688: 12
+  logon_failed_4625: 2
+  explicit_creds_4648: 1

@@ -1,0 +1,18 @@
+{#- Directory role assignment (RoleManagement / Assign). Overridable: admin, user, role, ip -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set ROLES = {
+  'Global Administrator': ['62e90394-69f5-4237-9190-012177145e10', 'TenantAdmins'],
+  'User Administrator': ['fe930be7-5e62-47db-91af-98c3a49a38b1', 'UserAccountAdmins'],
+  'Helpdesk Administrator': ['729827e3-9c14-49f7-bb1b-9608f156bbb8', 'HelpdeskAdmins'],
+  'Application Administrator': ['9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3', 'ApplicationAdministrators'],
+  'Privileged Role Administrator': ['e8611ab8-c189-46e8-94e1-60213ab1f814', 'PrivilegedRoleAdmins']} %}
+{% set admin = admin | default(pick_user(admin=true)) %}
+{% set user = user | default(pick_user(department='IT')) %}
+{% set role = role | default(weighted({'Helpdesk Administrator': 50, 'User Administrator': 30, 'Application Administrator': 20})) %}
+{% set ip = ip | default(user_ip(admin, now)) %}
+{% set role_oid = stable_uuid(cloud.tenant_id ~ ':role:' ~ role) %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Add member to role', 'RoleManagement', 'Core Directory', 'Assign', aad_by_user(admin, ip),
+   [aad_user(user, [aad_prop('Role.ObjectID', role_oid), aad_prop('Role.DisplayName', role), aad_prop('Role.TemplateId', ROLES[role][0]),
+                    aad_prop('Role.WellKnownObjectName', ROLES[role][1])]),
+    aad_target('Role', role_oid)]) }}

@@ -1,0 +1,12 @@
+description: Sysmon (Microsoft-Windows-Sysmon/Operational), one XML event per line
+windows: true
+syslog_format: body
+file_format: body
+facility: local1
+severity: info
+rate: 3.0
+templates:
+  process_create_1: 30
+  network_connect_3: 35
+  file_create_11: 15
+  dns_query_22: 20

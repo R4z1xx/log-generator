@@ -1,0 +1,10 @@
+{#- Failed logon. Overridable: user (User or string), computer, src_ip, src_host, logon_type, status, substatus -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set logon_type = logon_type | default(3) %}
+{% set computer = computer | default(pick_host(['file_server', 'domain_controller'])) %}
+{% set src_host = src_host | default(user.workstation if user.workstation is defined and user.workstation else pick_host('workstation')) %}
+{% set src_ip = src_ip | default(src_host.ip) %}
+{% set substatus = substatus | default('0xc000006a') %}
+{% set meta_severity = 'warning' %}
+{{ w.sec(now, computer.fqdn, 4625, 12544, 0, '0x8010000000000000') }}<EventData>{{ w.d('SubjectUserSid', 'S-1-0-0') }}{{ w.d('SubjectUserName', '-') }}{{ w.d('SubjectDomainName', '-') }}{{ w.d('SubjectLogonId', '0x0') }}{{ w.d('TargetUserSid', 'S-1-0-0') }}{{ w.d('TargetUserName', user) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('Status', status | default('0xc000006d')) }}{{ w.d('FailureReason', '%%2313') }}{{ w.d('SubStatus', substatus) }}{{ w.d('LogonType', logon_type) }}{{ w.d('LogonProcessName', 'NtLmSsp ') }}{{ w.d('AuthenticationPackageName', 'NTLM') }}{{ w.d('WorkstationName', workstation_name | default(src_host.netbios if src_host.netbios is defined else '-')) }}{{ w.d('TransmittedServices', '-') }}{{ w.d('LmPackageName', '-') }}{{ w.d('KeyLength', 0) }}{{ w.d('ProcessId', '0x0') }}{{ w.d('ProcessName', '-') }}{{ w.d('IpAddress', src_ip) }}{{ w.d('IpPort', port()) }}</EventData></Event>

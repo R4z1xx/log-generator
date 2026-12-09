@@ -1,0 +1,11 @@
+name: encoded_powershell_replay
+description: Replay of real encoded PowerShell execution telemetry (Sysmon)
+mitre: [T1059.001, T1027]
+severity: high
+weight: 1
+entities:
+  victim: "{{ pick_host('workstation') }}"
+steps:
+  - replay: encoded_powershell
+    pins: {victim: "{{ victim }}"}
+    max_gap: 2

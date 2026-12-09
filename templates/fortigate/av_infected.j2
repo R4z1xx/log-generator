@@ -1,0 +1,8 @@
+{#- Antivirus detection on a download. Overridable: src_host, user, url, hostname, filename, virus, action -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set user = user | default(owner_of(src_host)) %}
+{% set filename = filename | default('invoice_' ~ randint(1000, 9999) ~ '.zip') %}
+{% set hostname = hostname | default(mal_domain()) %}
+{% set meta_severity = 'warning' %}
+{{ fg.header(now, '0211008192', 'utm', 'virus', 'warning', 'infected') }} msg="File is infected." action="{{ action | default('blocked') }}" service="HTTP" sessionid={{ seq('fgt-session', 10000000) }} srcip={{ dst_ip | default(ext_ip()) }} dstip={{ src_host.ip }} srcport=80 dstport={{ port() }} srcintf="{{ fw.interfaces.wan }}" srcintfrole="wan" dstintf="{{ fw.interfaces.lan }}" dstintfrole="lan" policyid=12 proto=6 direction="incoming" {% if user %}user="{{ user }}" group="{{ user.department }}" {% endif %}filename="{{ filename }}" quarskip="File-was-not-quarantined" virus="{{ virus | default('W32/Agent.ABCD!tr') }}" dtype="Virus" ref="http://www.fortinet.com/ve?vn={{ virus | default('W32/Agent.ABCD!tr') }}" virusid={{ randint(7000000, 9000000) }} url="http://{{ hostname }}{{ url | default('/' ~ filename) }}" profile="default" agent="{{ agent | default('Mozilla/5.0 (Windows NT 10.0; Win64; x64)') }}" analyticssubmit="false" crscore=50 craction=2 crlevel="critical"

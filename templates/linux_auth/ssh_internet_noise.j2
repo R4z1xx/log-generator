@@ -1,0 +1,20 @@
+{#- Opportunistic Internet scanning against the exposed bastion. -#}
+{% set host = host | default(pick_host('linux_server')) %}
+{% set bastions = inv.hosts_where(role='linux_server') | selectattr('public_ip') | list %}
+{% set host = bastions[0] if bastions else host %}
+{% set src_ip = ext_ip() %}
+{% set kind = weighted({'invalid': 50, 'root': 25, 'noid': 15, 'preauth': 10}) %}
+{% set meta_host = host.name %}{% set meta_app = 'sshd' %}{% set meta_pid = pid() %}{% set p = port() %}
+{% if kind == 'invalid' %}
+{% set u = choice(['admin', 'test', 'user', 'ubuntu', 'oracle', 'git', 'pi', 'support', 'guest', 'ftpuser', 'deploy']) %}
+Invalid user {{ u }} from {{ src_ip }} port {{ p }}
+Connection closed by invalid user {{ u }} {{ src_ip }} port {{ p }} [preauth]
+{% elif kind == 'root' %}
+pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost={{ src_ip }}  user=root
+Failed password for root from {{ src_ip }} port {{ p }} ssh2
+{% elif kind == 'noid' %}
+Did not receive identification string from {{ src_ip }} port {{ p }}
+{% else %}
+Received disconnect from {{ src_ip }} port {{ p }}:11: Bye Bye [preauth]
+Disconnected from authenticating user root {{ src_ip }} port {{ p }} [preauth]
+{% endif %}

@@ -1,0 +1,28 @@
+{#- Exchange Online mailbox activity: MailItemsAccessed (RecordType 50) or Send (RecordType 2).
+    Overridable: user, ip, operation, client_info, app_id, count, access_type ('Bind'|'Sync'), subject -#}
+{% import '_lib/m365.j2' as m with context %}
+{% set user = user | default(pick_user()) %}{% set u = as_user(user) %}
+{% set ip = ip | default(user_ip(u, now)) %}
+{% set operation = operation | default(weighted({'MailItemsAccessed': 60, 'Send': 40})) %}
+{% set app_id = app_id | default(choice(['5d661950-3475-41cd-a2c3-d671a3162bc1', 'd3590ed6-52b3-4102-aeff-aad2292ab01c', '27922004-5251-4030-b22d-91ecd9a37ea4'])) %}
+{% set client_info = client_info | default({'5d661950-3475-41cd-a2c3-d671a3162bc1': 'Client=OWA;Action=ViaProxy', 'd3590ed6-52b3-4102-aeff-aad2292ab01c': 'Client=MSExchangeRPC', '27922004-5251-4030-b22d-91ecd9a37ea4': 'Client=OutlookService;Outlook-iOS/2.0;'}.get(app_id, 'Client=REST;Client=RESTSystem;;')) %}
+{% set mbx = stable_uuid(u.sam ~ ':mailbox') %}
+{% set server = choice(m.EXO_SERVER) ~ randint(1000, 9999) ~ ' (15.20.8207.0' ~ randint(10, 30) ~ ')' %}
+{% set rec = m.base(now, operation, 50 if operation == 'MailItemsAccessed' else 2, 'Exchange', upn(u), cloud.puid(u.sam), result_status='Succeeded') | from_json %}
+{% set common = {"AppId": "00000002-0000-0ff1-ce00-000000000000", "ClientAppId": app_id, "ClientIPAddress": ip, "ClientInfoString": client_info,
+  "ExternalAccess": false, "InternalLogonType": 0, "LogonType": 0, "LogonUserSid": u.sid, "MailboxGuid": mbx, "MailboxOwnerSid": u.sid,
+  "MailboxOwnerUPN": upn(u), "OrganizationName": cloud.tenant_domain, "OriginatingServer": server, "SessionId": uuid()} %}
+{% set _ = rec.update(common) %}
+{% set mid = '<' ~ hexid(8) | upper ~ '-' ~ hexid(4) | upper ~ '@' ~ server.split(' ')[0] ~ '.eurprd0' ~ randint(1, 9) ~ '.prod.outlook.com>' %}
+{% if operation == 'MailItemsAccessed' %}
+  {% set n = count | default(randint(1, 12)) | int %}
+  {% set items = [] %}{% for _ in range(n) %}{% set _ = items.append({"InternetMessageId": '<' ~ uuid() ~ '@' ~ choice([inv.email_domain, 'notifications.example.net', 'mail.salesforce.com', 'teams.mail.microsoft']) ~ '>', "SizeInBytes": lognormal(10, 1, 2000, 5000000)}) %}{% endfor %}
+  {% set _ = rec.update({"OperationProperties": [{"Name": "MailAccessType", "Value": access_type | default('Bind' if n < 5 else 'Sync')}, {"Name": "IsThrottled", "Value": "False"}],
+     "Folders": [{"FolderItems": items, "Id": "LgAAAAD" ~ stable(mbx ~ 'inbox', 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), "Path": "\\Inbox"}], "OperationCount": n}) %}
+{% else %}
+  {% set _ = rec.update({"Item": {"Id": "RgAAAAD" ~ stable(uuid(), 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), "InternetMessageId": mid,
+     "ParentFolder": {"Id": "LgAAAAD" ~ stable(mbx ~ 'sent', 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), "Path": "\\Sent Items"},
+     "SizeInBytes": lognormal(10, 1.2, 1500, 20000000), "Subject": subject | default(choice(['RE: ', 'FW: ', '', '']) ~ fake.sentence(nb_words=5).rstrip('.'))}}) %}
+{% endif %}
+{% set meta_host = cloud.tenant_domain %}
+{{ rec | json }}

@@ -1,0 +1,55 @@
+name: entra_mfa_fatigue_bec
+description: MFA fatigue on a finance user, accepted push from abroad, attacker registers its own authenticator, then BEC - hiding inbox rule, mailbox sync, SharePoint bulk download, fraudulent payment email
+mitre: [T1621, T1078.004, T1098.005, T1564.008, T1114.002, T1213.002, T1534]
+severity: critical
+weight: 2
+tags: [cloud, entra, m365]
+entities:
+  victim: "{{ pick_user(department='Finance') }}"
+  attacker_ip: "{{ ext_ip(choice(inv.risky_countries), hosting=true) }}"
+  ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+  forward_to: "{{ fake.user_name() ~ '@' ~ choice(['proton.me', 'gmail.com', 'outlook.com']) }}"
+  rule_name: "{{ choice(['.', '..', '...', 'RSS', 'Conversation History']) }}"
+steps:
+  - name: push bombing
+    source: entra_signin
+    template: signin
+    count: {min: 5, max: 9}
+    every: {min: 15, max: 60}
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", error_code: 500121, app: OfficeHome, device: unmanaged, user_agent: "{{ ua }}", mfa: push,
+           mfa_result_detail: "{{ choice(['MFA denied; user declined the authentication', 'MFA denied; user did not respond to mobile app notification']) }}"}
+  - parallel:
+      - source: entra_signin
+        template: signin
+        vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", error_code: 0, app: OfficeHome, device: unmanaged, user_agent: "{{ ua }}", mfa: push, risk_level: medium, risk_events: [unfamiliarFeatures, anonymizedIPAddress]}
+      - source: m365_audit
+        template: aad_login
+        vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", error_code: 0, app_id: 4765445b-32c6-49b0-83e6-1d93765276ca, user_agent: "{{ ua }}"}
+  - sleep: {min: 30, max: 180}
+  - name: persistence - attacker adds its own Authenticator app to the account
+    source: entra_audit
+    template: security_info
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", method: app, default_method: false}
+  - sleep: {min: 60, max: 300}
+  - source: m365_audit
+    template: exchange_admin
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", operation: New-InboxRule, rule: "{{ rule_name }}",
+           parameters: [{Name: AlwaysDeleteOutputs, Value: "True"}, {Name: Name, Value: "{{ rule_name }}"},
+                        {Name: SubjectOrBodyContainsWords, Value: "invoice;payment;bank;wire;remittance"},
+                        {Name: ForwardTo, Value: "{{ forward_to }}"}, {Name: MoveToFolder, Value: RSS Subscriptions},
+                        {Name: MarkAsRead, Value: "True"}, {Name: StopProcessingRules, Value: "True"}]}
+  - source: m365_audit
+    template: exchange_mail
+    count: 3
+    every: {min: 5, max: 20}
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", operation: MailItemsAccessed, app_id: 5d661950-3475-41cd-a2c3-d671a3162bc1, client_info: "Client=OWA;Action=ViaProxy", count: "{{ randint(40, 120) }}", access_type: Sync}
+  - name: SharePoint bulk download
+    source: m365_audit
+    template: sharepoint_file
+    count: {min: 20, max: 45}
+    every: {min: 1, max: 6}
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", operation: FileDownloaded, site: Finance, folder: "Shared Documents/Payments", onedrive: false, managed: false, user_agent: "{{ ua }}"}
+  - sleep: {min: 120, max: 600}
+  - source: m365_audit
+    template: exchange_mail
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", operation: Send, app_id: 5d661950-3475-41cd-a2c3-d671a3162bc1, client_info: "Client=OWA;Action=ViaProxy", subject: "RE: Updated bank details for outstanding invoice"}

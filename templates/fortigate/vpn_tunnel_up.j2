@@ -1,0 +1,5 @@
+{#- SSL-VPN tunnel established. Overridable: user, remip, srccountry, tunnelip -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set user = user | default(pick_user()) %}
+{% set remip = remip | default(home_ip(user)) %}
+{{ fg.header(now, '0101039947', 'event', 'vpn', 'information') }} logdesc="SSL VPN tunnel up" action="tunnel-up" tunneltype="ssl-tunnel" tunnelid={{ randint(100000000, 999999999) }} remip={{ remip }} tunnelip={{ tunnelip | default(int_ip('vpn')) }} srccountry="{{ srccountry | default(geo(remip)) }}" user="{{ user }}" group="VPN-Users" dst_host="N/A" reason="tunnel established" msg="SSL tunnel established"

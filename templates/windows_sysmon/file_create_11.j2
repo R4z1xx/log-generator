@@ -1,0 +1,8 @@
+{#- Sysmon 11. Overridable: computer, user, image, target, process_guid -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set files = [('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Users\\{u}\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache\\Cache_Data\\f_0' ~ hexid(5)), ('C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE', 'C:\\Users\\{u}\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\' ~ hexid(8) | upper ~ '\\Report_Q' ~ randint(1, 4) ~ '.xlsx'), ('C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE', 'C:\\Users\\{u}\\Documents\\Budget_' ~ randint(2024, 2026) ~ '.xlsx'), ('C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe', 'C:\\Users\\{u}\\OneDrive - ' ~ inv.company ~ '\\Shared\\notes_' ~ hexid(4) ~ '.docx'), ('C:\\Windows\\System32\\svchost.exe', 'C:\\Windows\\Prefetch\\TASKHOSTW.EXE-' ~ hexid(8) | upper ~ '.pf')] %}
+{% set f = choice(files) %}
+{% set image = image | default(f[0]) %}
+{{ w.sysmon(now, computer.fqdn, 11, 2) }}<EventData>{{ w.d('RuleName', rule | default('-')) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image) }}{{ w.d('TargetFilename', target | default(f[1] | replace('{u}', user.sam))) }}{{ w.d('CreationUtcTime', now|sysmon_ts) }}{{ w.d('User', 'NT AUTHORITY\\SYSTEM' if 'svchost' in image else inv.netbios_domain ~ '\\' ~ user.sam) }}</EventData></Event>

@@ -1,0 +1,14 @@
+description: Fortinet FortiGate firewall, FortiOS 7.x key=value syslog (traffic, UTM, events)
+syslog_format: raw          # FortiGate sends "<PRI>date=... time=..." with no syslog header
+file_format: body
+facility: local7
+severity: notice
+rate: 4.0                   # baseline events per second at peak office hours
+templates:                  # baseline mix (weights). Other templates in this folder are used by scenarios.
+  traffic_forward: 55
+  traffic_internal: 15
+  traffic_inbound_deny: 15
+  dns_query: 10
+  webfilter_block: 2
+  vpn_tunnel_up: 1.5
+  admin_login: 0.3

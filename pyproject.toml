@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loggen"
+version = "1.0.0"
+description = "Continuous synthetic enterprise log generator (benign baseline + replayed attacks) in native vendor formats"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "Jinja2>=3.1,<4",
+  "PyYAML>=6,<7",
+  "Faker>=30",
+  "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+loggen = "loggen.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

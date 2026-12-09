@@ -1,0 +1,50 @@
+{#- A user consents to a multi-tenant app (delegated Graph scopes). One correlation, as Entra logs it:
+    Add service principal -> Add delegated permission grant -> Add app role assignment grant to user -> Consent to application.
+    Overridable: user, ip, app_name, app_id, reply_url, scopes, user_agent, corr -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set APPS = {'Calendly': 'https://calendly.com/auth/microsoft/callback', 'Miro': 'https://miro.com/sso/microsoft/callback',
+               'Zoom': 'https://zoom.us/microsoft/oauth/callback', 'Adobe Acrobat': 'https://acrobat.adobe.com/oauth/microsoft'} %}
+{% set user = user | default(cloud_user('m365')) %}
+{% set ip = ip | default(user_ip(user, now)) %}
+{% set app_name = app_name | default(choice(APPS | list)) %}
+{% set app_id = app_id | default(stable_uuid('mtapp:' ~ app_name)) %}
+{% set reply_url = reply_url | default(APPS.get(app_name, 'https://' ~ (app_name | lower | replace(' ', '')) ~ '.com/auth/callback')) %}
+{% set scopes = scopes | default('openid profile email offline_access User.Read Calendars.ReadWrite') %}
+{% set ua = user_agent | default('EvoSTS') %}
+{% set corr = corr | default(uuid()) %}
+{% set sp_oid = stable_uuid(cloud.tenant_id ~ ':sp:' ~ app_id) %}
+{% set graph_oid = cloud.object_id('sp:Microsoft Graph') %}
+{% set by = aad_by_user(user, ip) %}
+{% set add_app = [{"key": "User-Agent", "value": ua}, {"key": "AppId", "value": app_id}] %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Add service principal', 'ApplicationManagement', 'Core Directory', 'Add', by,
+   [aad_target('ServicePrincipal', sp_oid, app_name, none, [
+      aad_prop('AccountEnabled', [true], []),
+      aad_prop('AppAddress', [{"AddressType": 0, "Address": reply_url, "ReplyAddressClientType": 1, "ReplyAddressIndex": none, "IsReplyAddressDefault": false}], []),
+      aad_prop('AppPrincipalId', [app_id], []), aad_prop('DisplayName', [app_name], []), aad_prop('ServicePrincipalName', [app_id], []),
+      aad_prop('Credential', [{"CredentialType": 2, "KeyStoreId": "291154f0-a9f5-45bb-87be-9c8ee5b6d62c", "KeyGroupId": "291154f0-a9f5-45bb-87be-9c8ee5b6d62c"}], []),
+      aad_prop('Included Updated Properties', 'AccountEnabled, AppAddress, AppPrincipalId, DisplayName, ServicePrincipalName, Credential'),
+      aad_prop('TargetId.ServicePrincipalNames', app_id)])], add_app, corr=corr) }}
+{% set t1 = now + timedelta(milliseconds=randint(120, 220)) %}
+{{ aad.record(t1, 'Add delegated permission grant', 'ApplicationManagement', 'Core Directory', 'Assign', by,
+   [aad_target('ServicePrincipal', graph_oid, 'Microsoft Graph', none, [
+      aad_prop('DelegatedPermissionGrant.Scope', scopes), aad_prop('DelegatedPermissionGrant.ConsentType', 'Principal'),
+      aad_prop('ServicePrincipal.ObjectID', sp_oid), aad_prop('ServicePrincipal.DisplayName'), aad_prop('ServicePrincipal.AppId'),
+      aad_prop('ServicePrincipal.Name'), aad_prop('TargetId.ServicePrincipalNames', aad.GRAPH_SPNS)]),
+    aad_target('ServicePrincipal', sp_oid)],
+   [{"key": "User-Agent", "value": ua}, {"key": "AppId", "value": aad.GRAPH_APP_ID}], corr=corr) }}
+{% set t2 = t1 + timedelta(milliseconds=randint(150, 200)) %}
+{% set created = t2 | isoz(7) %}
+{{ aad.record(t2, 'Add app role assignment grant to user', 'UserManagement', 'Core Directory', 'Assign', by,
+   [aad_target('ServicePrincipal', sp_oid, app_name, none, [
+      aad_prop('AppRole.Id', '00000000-0000-0000-0000-000000000000'), aad_prop('AppRole.Value', ''), aad_prop('AppRole.DisplayName', ''),
+      aad_prop('AppRoleAssignment.CreatedDateTime', created), aad_prop('AppRoleAssignment.LastModifiedDateTime', created),
+      aad_prop('User.ObjectID', entra_oid(user)), aad_prop('User.UPN', upn(user)), aad_prop('User.PUID', cloud.puid(user.sam)),
+      aad_prop('TargetId.ServicePrincipalNames', app_id)]),
+    aad_target('User', entra_oid(user), none, upn(user))], add_app, corr=corr) }}
+{% set perm = '[] => [[Id: ' ~ aad_grant_id('00000000-0000-0000-0000-000000000000', graph_oid, entra_oid(user)) ~ ', ClientId: 00000000-0000-0000-0000-000000000000, PrincipalId: ' ~ entra_oid(user) ~ ', ResourceId: ' ~ graph_oid ~ ', ConsentType: Principal, Scope: ' ~ scopes ~ ', CreatedDateTime: , LastModifiedDateTime ]]; ' %}
+{{ aad.record(t2 + timedelta(milliseconds=1), 'Consent to application', 'ApplicationManagement', 'Core Directory', 'Assign', by,
+   [aad_target('ServicePrincipal', sp_oid, app_name, none, [
+      aad_prop('ConsentContext.IsAdminConsent', 'False'), aad_prop('ConsentContext.IsAppOnly', 'False'), aad_prop('ConsentContext.OnBehalfOfAll', 'False'),
+      aad_prop('ConsentContext.Tags', 'WindowsAzureActiveDirectoryIntegratedApp'), aad_prop('ConsentAction.Permissions', perm),
+      aad_prop('TargetId.ServicePrincipalNames', app_id)])], add_app, corr=corr) }}

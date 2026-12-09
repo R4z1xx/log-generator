@@ -1,0 +1,7 @@
+{#- Script block logging. Overridable: computer, user, script, level (5 verbose / 3 warning), path -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set script = script | default(choice(['Get-ChildItem -Path $env:USERPROFILE\\Documents -Filter *.xlsx', 'Import-Module ActiveDirectory; Get-ADUser -Identity ' ~ user.sam ~ ' -Properties LastLogonDate', 'Get-Service | Where-Object {$_.Status -eq "Running"}', 'Test-NetConnection -ComputerName ' ~ pick_host('file_server').name ~ ' -Port 445', 'Get-Process | Sort-Object CPU -Descending | Select-Object -First 5', '$PSVersionTable.PSVersion', 'Get-WinEvent -LogName System -MaxEvents 20'])) %}
+{% set lvl = level | default(5) %}
+{{ w.system(now, computer.fqdn, 4104, 'Microsoft-Windows-PowerShell', '{A0C1853B-5C40-4B15-8766-3CF1C58F985A}', 'Microsoft-Windows-PowerShell/Operational', 1, lvl, 2, '0x0', 15, user.sid, pid(), None) }}<EventData>{{ w.d('MessageNumber', 1) }}{{ w.d('MessageTotal', 1) }}{{ w.d('ScriptBlockText', script) }}{{ w.d('ScriptBlockId', uuid()) }}{{ w.d('Path', path | default('')) }}</EventData></Event>

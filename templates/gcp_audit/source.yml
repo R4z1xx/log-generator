@@ -1,0 +1,10 @@
+description: Google Cloud Audit Logs (Admin Activity + Data Access), one LogEntry JSON per line as exported to Pub/Sub
+syslog_format: rfc5424
+file_format: body
+facility: local5
+severity: info
+app: gcp-audit
+rate: 0.8
+diurnal: false            # service accounts run 24/7; templates use human actors only in office hours
+templates:
+  api_call: 100

@@ -1,0 +1,17 @@
+{#- Outbound session close log. Overridable: src_host, user, dst_ip, dst_port, service, app, action, policyid, duration, sentbyte, rcvdbyte -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% from '_lib/apps.j2' import web_apps %}
+{% set a = choice(web_apps) %}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set user = user | default(owner_of(src_host)) %}
+{% set src_ip = src_ip | default(src_host.ip) %}
+{% set dst_ip = dst_ip | default(ext_ip()) %}
+{% set dst_port = dst_port | default(a.port) %}
+{% set proto = proto | default(a.proto) %}
+{% set service = service | default(a.service) %}
+{% set app = app | default(a.app) %}
+{% set action = action | default('close' if proto == 6 else 'accept') %}
+{% set sentbyte = sentbyte | default(lognormal(7.5, 1.3, 60)) %}
+{% set rcvdbyte = rcvdbyte | default(lognormal(9.0, 1.6, 0)) %}
+{% set meta_severity = 'notice' %}
+{{ fg.header(now, '0000000013', 'traffic', 'forward', 'notice') }} srcip={{ src_ip }} srcport={{ src_port | default(port()) }} srcintf="{{ fw.interfaces.lan }}" srcintfrole="lan" dstip={{ dst_ip }} dstport={{ dst_port }} dstintf="{{ fw.interfaces.wan }}" dstintfrole="wan" srccountry="Reserved" dstcountry="{{ dstcountry | default(geo(dst_ip)) }}" sessionid={{ seq('fgt-session', 10000000) }} proto={{ proto }} action="{{ action }}" policyid={{ policyid | default(12) }} policytype="policy" poluuid="{{ stable_uuid('fgt-policy:' ~ (policyid | default(12))) }}" policyname="LAN-to-Internet" {% if user %}user="{{ user }}" group="{{ user.department }}" authserver="{{ inv.netbios_domain }}-AD" {% endif %}service="{{ service }}" trandisp="snat" transip={{ egress_ip() }} transport={{ port() }} appid={{ a.appid }} app="{{ app }}" appcat="{{ a.appcat }}" apprisk="{{ a.apprisk }}" applist="default" duration={{ duration | default(randint(1, 600)) }} sentbyte={{ sentbyte }} rcvdbyte={{ rcvdbyte }} sentpkt={{ (sentbyte // 900) + 1 }} rcvdpkt={{ (rcvdbyte // 1200) + 1 }} utmaction="allow" countapp=1 osname="Windows" srcname="{{ src_host.name }}" srcmac="{{ src_host.mac }}" mastersrcmac="{{ src_host.mac }}" srcserver=0

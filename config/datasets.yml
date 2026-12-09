@@ -1,0 +1,59 @@
+# Real attack recordings replayed by scenarios (`replay:` steps) or `loggen replay <name>`.
+# Fetched once into the cache volume (`loggen fetch`). Timestamps are rebased to "now" and
+# hosts/users/domains/internal IPs are rewritten onto the inventory at replay time.
+#
+#   format: xml   one <Event> per line (Splunk attack_data XmlWinEventLog); other lines are skipped
+#   format: json  one JSON object per line (OTRF / Mordor, NXLog layout); zip files are extracted
+#   event_ids / channels / include_regex / exclude_regex / max_events: trim noisy recordings
+#   (exclude_regex defaults to dropping the Splunk forwarder's own activity)
+#
+# Splunk attack_data uses Git LFS: always use media.githubusercontent.com URLs.
+
+datasets:
+  lsass_procdump:
+    description: procdump.exe dumping LSASS (Atomic Red Team T1003.001), Security 4688
+    mitre: [T1003.001]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1003.001/atomic_red_team/procdump_windows-security.log
+
+  lsass_access_sysmon:
+    description: Credential dumping tools opening LSASS, Sysmon 10
+    mitre: [T1003.001]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1003.001/atomic_red_team/windows-sysmon_creddump.log
+
+  encoded_powershell:
+    description: Encoded PowerShell command execution, Sysmon 1/3/11/13/22
+    mitre: [T1059.001, T1027]
+    event_ids: [1, 3, 11, 13, 22]
+    max_events: 400
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1059.001/encoded_powershell/windows-sysmon.log
+
+  schtasks_persistence:
+    description: schtasks.exe registering a binary from a non-standard path, Sysmon
+    mitre: [T1053.005]
+    event_ids: [1, 3, 11, 12, 13]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1053.005/schtasks/windows-sysmon.log
+
+  rundll32_temp_dll:
+    description: rundll32 loading a DLL from a temp folder, Sysmon 1
+    mitre: [T1218.011]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1218.011/rundll32_dll_in_temp/rundll32_tmp.log
+
+  explicit_credential_spray:
+    description: PurpleSharp remote password spray with explicit credentials (4648/4776/4688)
+    mitre: [T1110.003]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1110.003/purplesharp_explicit_credential_spray_xml/windows-security.log
+
+  kerberos_user_spray:
+    description: PurpleSharp Kerberos password spray against valid users (4625/4771/4768)
+    mitre: [T1110.003]
+    url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1110.003/purplesharp_valid_users_kerberos_xml/windows-security.log
+
+  otrf_mimikatz_logonpasswords:
+    description: OTRF/Mordor - Empire Mimikatz sekurlsa::logonpasswords (Sysmon + Security, JSON)
+    mitre: [T1003.001]
+    format: json
+    timestamp_field: "@timestamp"
+    max_events: 1500
+    event_ids: [1, 3, 8, 10, 11, 12, 13, 17, 18, 4624, 4656, 4663, 4672, 4688, 4703]
+    url: https://raw.githubusercontent.com/OTRF/Security-Datasets/master/datasets/atomic/windows/credential_access/host/empire_mimikatz_logonpasswords.zip
+    channels: [security, microsoft-windows-sysmon/operational]

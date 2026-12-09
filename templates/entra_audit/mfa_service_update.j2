@@ -1,0 +1,18 @@
+{#- "Update user" written by the Azure MFA StrongAuthenticationService first-party app when it refreshes a user's
+    Authenticator registration (StrongAuthenticationPhoneAppDetail). Overridable: user -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set user = user | default(cloud_user('m365')) %}
+{% set model = ["iPhone 15", "iPhone 14 Pro", "iPhone 13", "SM-S921B", "Pixel 8", "SM-A546B"][stable('dev:' ~ user.sam, 1, '012345') | int] %}
+{% set ios = model.startswith('iPhone') %}
+{% set last = (now - timedelta(minutes=randint(30, 4000))) | isoz(7) %}
+{% set base = {"DeviceName": model, "DeviceToken": ("apns2-" ~ stable('tok:' ~ user.sam, 64, '0123456789abcdef')) if ios else ("fcm-" ~ stable('tok:' ~ user.sam, 64, '0123456789abcdef')),
+  "DeviceTag": "SoftwareTokenActivated", "PhoneAppVersion": "6.8.17" if ios else "6.2410.7064", "OathTokenTimeDrift": 0,
+  "DeviceId": "00000000-0000-0000-0000-000000000000", "Id": stable_uuid('authapp:' ~ user.sam), "TimeInterval": 0,
+  "AuthenticationType": 3, "NotificationType": 2 if ios else 4, "LastAuthenticatedTimestamp": last, "AuthenticatorFlavor": none,
+  "HashFunction": none, "TenantDeviceId": none, "SecuredPartitionId": 0, "SecuredKeyId": 0} %}
+{% set new = dict(base, OathTokenTimeDrift=choice([0, -1, 1]), LastAuthenticatedTimestamp=(now - timedelta(seconds=randint(2, 40))) | isoz(7)) %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Update user', 'UserManagement', 'Core Directory', 'Update', aad_by_app('Azure MFA StrongAuthenticationService'),
+   [aad_user(user, [aad_prop('StrongAuthenticationPhoneAppDetail', [new], [base]), aad_prop('Included Updated Properties', 'StrongAuthenticationPhoneAppDetail'),
+                    aad_prop('TargetId.UserType', 'Member')])],
+   [{"key": "UserType", "value": "Member"}]) }}

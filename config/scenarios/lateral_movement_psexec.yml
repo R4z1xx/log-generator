@@ -1,0 +1,31 @@
+name: lateral_movement_psexec
+description: PsExec-style lateral movement - explicit credentials, SMB, service install, remote cmd
+mitre: [T1021.002, T1569.002, T1550.002]
+severity: high
+weight: 2
+entities:
+  admin: "{{ pick_user(admin=true) }}"
+  source_ws: "{{ pick_host('workstation') }}"
+  target: "{{ pick_host(['file_server', 'db_server']) }}"
+  svc_guid: "{{ guid() }}"
+steps:
+  - source: windows_security
+    template: explicit_creds_4648
+    vars: {user: "{{ admin }}", computer: "{{ source_ws }}", target_server: "{{ target }}", process_name: 'C:\Tools\PsExec64.exe'}
+  - source: fortigate
+    template: traffic_internal
+    vars: {src_host: "{{ source_ws }}", dst_host: "{{ target }}", dst_port: 445, service: SMB, proto: 6, user: "{{ admin }}"}
+  - pcap:  # service binary copied to ADMIN$ (random filler bytes), then the service-control pipe on IPC$
+      - {kind: smb, src: "{{ source_ws.ip }}", dst: "{{ target.ip }}", user: "{{ admin.sam }}", domain: "{{ inv.netbios_domain }}", workstation: "{{ source_ws.name }}", server_name: "{{ target.name }}", dns_domain: "{{ inv.domain }}", share: ADMIN$, action: write, files: [{name: PSEXESVC.exe, size: 384512}], pipes: [svcctl]}
+  - source: windows_security
+    template: logon_4624
+    vars: {user: "{{ admin }}", computer: "{{ target }}", logon_type: 3, src_host: "{{ source_ws }}", auth: NTLM}
+  - source: windows_system
+    template: service_installed_7045
+    vars: {computer: "{{ target }}", user: "{{ admin }}", service_name: PSEXESVC, image_path: '%SystemRoot%\PSEXESVC.exe'}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ target }}", user: "{{ admin }}", system: true, image: 'C:\Windows\PSEXESVC.exe', cmd: 'C:\Windows\PSEXESVC.exe', parent_image: 'C:\Windows\System32\services.exe', desc: PsExec Service, product: Sysinternals PsExec, company: Sysinternals - www.sysinternals.com, orig: psexesvc.exe, ver: "2.43", process_guid: "{{ svc_guid }}"}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ target }}", user: "{{ admin }}", system: false, image: 'C:\Windows\System32\cmd.exe', cmd: 'cmd.exe /c "whoami /all & net group "Domain Admins" /domain & ipconfig /all"', parent_image: 'C:\Windows\PSEXESVC.exe', parent_guid: "{{ svc_guid }}", desc: Windows Command Processor, product: "Microsoft® Windows® Operating System", company: Microsoft Corporation, orig: Cmd.Exe, ver: 10.0.17763.1, integrity: High}

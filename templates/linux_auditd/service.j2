@@ -1,0 +1,8 @@
+{#- systemd oneshot units started by timers: SERVICE_START then SERVICE_STOP. Overridable: host, unit -#}
+{% set host = host | default(pick_host(['linux_server', 'proxy', 'web_server'], os='linux_ubuntu')) %}
+{% set meta_host = host.name %}
+{% set unit = unit | default(weighted({'systemd-tmpfiles-clean': 10, 'apt-daily': 6, 'apt-daily-upgrade': 4, 'man-db': 6, 'logrotate': 8,
+    'fwupd-refresh': 4, 'motd-news': 6, 'sysstat-collect': 30, 'sysstat-summary': 2, 'update-notifier-download': 3,
+    'e2scrub_all': 1, 'dpkg-db-backup': 2, 'certbot': 3})) %}
+{{ audit.service(host, now, unit, true) }}
+{{ audit.service(host, now + timedelta(milliseconds=randint(40, 900)), unit, false) }}

@@ -1,0 +1,6 @@
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set caller = caller | default(user.workstation.netbios if user.workstation else 'UNKNOWN') %}
+{% set meta_severity = 'warning' %}
+{{ w.sec(now, dc.fqdn, 4740, 13824, 0) }}<EventData>{{ w.d('TargetUserName', user.sam) }}{{ w.d('TargetDomainName', caller) }}{{ w.d('TargetSid', user.sid) }}{{ w.d('SubjectUserSid', 'S-1-5-18') }}{{ w.d('SubjectUserName', dc.netbios ~ '$') }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', '0x3e7') }}</EventData></Event>

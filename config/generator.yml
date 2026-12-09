@@ -1,0 +1,163 @@
+# loggen main configuration. ${VAR:-default} is replaced from the environment (see .env).
+seed: ${LOGGEN_SEED:-}             # set an integer for reproducible runs
+# timezone: Europe/Paris           # defaults to inventory company.timezone
+
+paths:                             # relative paths are resolved from this file's folder
+  inventory: inventory.yml
+  scenarios: scenarios
+  datasets: datasets.yml
+  templates: ${LOGGEN_TEMPLATES:-../templates}
+  cache: ${LOGGEN_CACHE:-/data/cache}
+  state: ${LOGGEN_STATE:-/data/state}        # persisted company identity (identity.json)
+  pcap: ${LOGGEN_PCAP_DIR:-/data/pcap}
+  truth: ${LOGGEN_OUTPUT_DIR:-/var/log/loggen}/_ground_truth/scenarios.jsonl
+  heartbeat: /tmp/loggen.heartbeat
+
+baseline:
+  enabled: true
+  diurnal: ${LOGGEN_DIURNAL:-true}           # office-hours curve; false = flat rate 24/7
+  rate_multiplier: ${LOGGEN_RATE:-1.0}       # scale every source's rate
+
+scenarios:
+  enabled: true
+  interval: {min: "${LOGGEN_SCENARIO_MIN:-300}", max: "${LOGGEN_SCENARIO_MAX:-900}"}  # seconds between scenario launches
+  start_delay: 30
+  max_concurrent: 3
+  include: ["*"]
+  exclude: []
+
+replay:
+  enabled: true
+  fetch_on_start: true             # download datasets used by enabled scenarios at startup
+  max_gap: 5.0                     # compress gaps between replayed events to at most N seconds
+  speed: 1.0
+
+pcap:                              # PCAPs for the IDS profile (Suricata)
+  enabled: ${LOGGEN_PCAP:-false}
+  baseline_interval: 30
+  baseline_files: 10
+  baseline_flows: 25
+
+windows:
+  format: ${LOGGEN_WINDOWS_FORMAT:-xml}      # xml (Splunk XmlWinEventLog / Beats decode_xml_wineventlog) | json (NXLog-style)
+
+stats_interval: 60
+
+# Per-source overrides (rate = events/s at peak, templates = baseline weights, enabled, syslog_format, file_format)
+sources:
+  fortigate:          {rate: 4.0}
+  linux_auth:         {rate: 1.0}
+  linux_auditd:       {rate: 0.6}      # Ubuntu servers only; one event = 2 to 60 records
+  squid:              {rate: 3.0}
+  nginx:              {rate: 1.5}
+  windows_security:   {rate: 3.0}
+  windows_sysmon:     {rate: 3.0}
+  windows_powershell: {rate: 0.2}
+  windows_system:     {rate: 0.3}
+  aws_cloudtrail:     {rate: 1.5}
+  gcp_audit:          {rate: 0.8}
+  azure_activity:     {rate: 0.4}      # each operation = 2 records (Start + Success)
+  entra_signin:       {rate: 0.8}
+  entra_audit:        {rate: 0.3}
+  m365_audit:         {rate: 1.5}
+
+# Shared by every syslog output below (merged in with `<<: *syslog`)
+x-syslog: &syslog
+  type: syslog
+  enabled: ${SYSLOG_ENABLED:-false}
+  host: ${SYSLOG_HOST:-sink}
+  protocol: ${SYSLOG_PROTOCOL:-tcp}          # udp | tcp | tls; framing: newline (default) | octet (RFC 6587)
+
+outputs:
+  # 1. Files, one per source: what Elastic Agent / Splunk UF / any file shipper tails.
+  - name: files
+    type: file
+    enabled: ${LOGGEN_FILES:-true}
+    dir: ${LOGGEN_OUTPUT_DIR:-/var/log/loggen}
+    sources: ["*"]
+    paths:                         # optional per-source file names (default: <source>.log)
+      linux_auth: linux/auth.log
+      linux_auditd: linux/audit.log
+      squid: squid/access.log
+      nginx: nginx/access.log
+      fortigate: fortigate/fortigate.log
+      windows_security: windows/security.xml.log
+      windows_sysmon: windows/sysmon.xml.log
+      windows_powershell: windows/powershell.xml.log
+      windows_system: windows/system.xml.log
+      windows_other: windows/other.xml.log
+      aws_cloudtrail: cloud/aws/cloudtrail.json
+      gcp_audit: cloud/gcp/audit.json
+      azure_activity: cloud/azure/activity.json
+      entra_signin: cloud/azure/signin.json
+      entra_audit: cloud/azure/audit.json
+      m365_audit: cloud/m365/audit.json
+    max_bytes: 104857600           # rotate at 100 MiB
+    backups: 3
+
+  # 2. Syslog, one listener per log type, the usual layout for Elastic Agent integrations,
+  #    Splunk UF/SC4S, Sekoia forwarders, etc. Ports are what you configure on the receiving side.
+  - name: syslog-fortigate
+    <<: *syslog
+    port: ${SYSLOG_PORT_FORTIGATE:-5514}
+    sources: [fortigate]
+  - name: syslog-linux
+    <<: *syslog
+    port: ${SYSLOG_PORT_LINUX:-5515}
+    sources: [linux_auth]
+  - name: syslog-auditd
+    <<: *syslog
+    port: ${SYSLOG_PORT_AUDITD:-5524}
+    sources: [linux_auditd]                    # what audisp-syslog sends (local6, ident audispd)
+  - name: syslog-proxy
+    <<: *syslog
+    port: ${SYSLOG_PORT_PROXY:-5516}
+    sources: [squid]
+  - name: syslog-web
+    <<: *syslog
+    port: ${SYSLOG_PORT_WEB:-5517}
+    sources: [nginx]
+  - name: syslog-windows
+    <<: *syslog
+    port: ${SYSLOG_PORT_WINDOWS:-5518}
+    format: ${SYSLOG_WINDOWS_FORMAT:-auto}     # auto = one raw event per line; rfc5424 to add a syslog header
+    sources: ["windows_*"]
+
+  # Cloud sources: one JSON record per message. Cloud logs normally arrive through APIs (S3/SQS, Pub/Sub,
+  # Event Hub, Management API); these ports are for forwarders/SIEMs that accept JSON over syslog.
+  - name: syslog-aws
+    <<: *syslog
+    port: ${SYSLOG_PORT_AWS:-5519}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}       # auto = rfc5424 header + JSON; body = bare JSON per line
+    sources: [aws_cloudtrail]
+  - name: syslog-gcp
+    <<: *syslog
+    port: ${SYSLOG_PORT_GCP:-5520}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}
+    sources: [gcp_audit]
+  - name: syslog-azure
+    <<: *syslog
+    port: ${SYSLOG_PORT_AZURE:-5521}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}
+    sources: [azure_activity]
+  - name: syslog-entra
+    <<: *syslog
+    port: ${SYSLOG_PORT_ENTRA:-5522}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}
+    sources: [entra_signin]
+  - name: syslog-entra-audit
+    <<: *syslog
+    port: ${SYSLOG_PORT_ENTRA_AUDIT:-5525}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}
+    sources: [entra_audit]
+  - name: syslog-m365
+    <<: *syslog
+    port: ${SYSLOG_PORT_M365:-5523}
+    format: ${SYSLOG_CLOUD_FORMAT:-auto}
+    sources: [m365_audit]
+
+  # 3. Debug: print everything to the container log
+  - name: stdout
+    type: stdout
+    enabled: ${LOGGEN_STDOUT:-false}
+    sources: ["*"]

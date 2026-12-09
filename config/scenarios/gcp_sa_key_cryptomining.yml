@@ -1,0 +1,57 @@
+name: gcp_sa_key_cryptomining
+description: Leaked CI service-account key used from a VPS - IAM discovery, new key on a privileged service account, IAM policy change, GPU instances in unusual regions
+mitre: [T1078.004, T1087.004, T1098.001, T1098.003, T1578.002, T1496]
+severity: critical
+weight: 1
+tags: [cloud, gcp]
+entities:
+  project: "{{ cloud.gcp_project('prod') }}"
+  ci_sa: "{{ project.service_accounts[2] }}"
+  target_sa: "{{ project.service_accounts[0] }}"
+  ci_key: "{{ '//iam.googleapis.com/projects/' ~ project.id ~ '/serviceAccounts/' ~ ci_sa ~ '/keys/' ~ stable(ci_sa ~ ':key', 40, '0123456789abcdef') }}"
+  new_key: "{{ stable(target_sa ~ uuid(), 40, '0123456789abcdef') }}"
+  attacker_ip: "{{ ext_ip(choice(['US', 'NL', 'SG', 'BR']), hosting=true) }}"
+  ua: "google-cloud-sdk gcloud/495.0.0 command/gcloud.iam.service-accounts.keys.create invocation-id/{{ uuid() }} environment/None environment-version/None client-os/LINUX interactive/True from-script/False python/3.11.9 term/xterm-256color,gzip(gfe)"
+  outsider: "{{ fake.user_name() ~ randint(10, 99) ~ '@gmail.com' }}"
+  P: "{{ 'projects/' ~ project.id }}"
+steps:
+  - source: gcp_audit
+    template: api_call
+    vars: &ci {project: "{{ project }}", kind: sa, principal: "{{ ci_sa }}", sa_key: "{{ ci_key }}", caller_ip: "{{ attacker_ip }}", user_agent: "{{ ua }}",
+               service: cloudresourcemanager.googleapis.com, method: GetIamPolicy, permission: resourcemanager.projects.getIamPolicy, permission_type: ADMIN_READ,
+               resource_type: project, resource_labels: {project_id: "{{ project.id }}"}, resource_name: "{{ P }}",
+               request: {"@type": type.googleapis.com/google.iam.v1.GetIamPolicyRequest, resource: "{{ P }}"}}
+  - source: gcp_audit
+    template: api_call
+    vars: {<<: *ci, service: iam.googleapis.com, method: google.iam.admin.v1.ListServiceAccounts, permission: iam.serviceAccounts.list,
+           resource_type: service_account, resource_labels: {email_id: "", project_id: "{{ project.id }}", unique_id: ""},
+           request: {"@type": type.googleapis.com/google.iam.admin.v1.ListServiceAccountsRequest, name: "{{ P }}"}}
+  - sleep: {min: 10, max: 60}
+  - source: gcp_audit
+    template: api_call
+    vars: {<<: *ci, service: iam.googleapis.com, method: google.iam.admin.v1.CreateServiceAccountKey, permission: iam.serviceAccountKeys.create, permission_type: ADMIN_WRITE,
+           resource_type: service_account, resource_labels: {email_id: "{{ target_sa }}", project_id: "{{ project.id }}", unique_id: "{{ stable(target_sa, 21, '0123456789') }}"},
+           resource_name: "{{ 'projects/-/serviceAccounts/' ~ stable(target_sa, 21, '0123456789') }}",
+           request: {"@type": type.googleapis.com/google.iam.admin.v1.CreateServiceAccountKeyRequest, name: "{{ 'projects/-/serviceAccounts/' ~ target_sa }}", private_key_type: 2},
+           response: {"@type": type.googleapis.com/google.iam.admin.v1.ServiceAccountKey, name: "{{ P ~ '/serviceAccounts/' ~ target_sa ~ '/keys/' ~ new_key }}",
+                      valid_after_time: {seconds: "{{ clock().timestamp() | int }}"}, valid_before_time: {seconds: 253402300799}, key_algorithm: 2, key_origin: 2, key_type: 1}}
+  - source: gcp_audit
+    template: api_call
+    vars: {<<: *ci, method: SetIamPolicy, permission: resourcemanager.projects.setIamPolicy, permission_type: ADMIN_WRITE,
+           request: {"@type": type.googleapis.com/google.iam.v1.SetIamPolicyRequest, resource: "{{ P }}", policy: {etag: "{{ stable(uuid(), 12, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') }}="}},
+           service_data: {"@type": type.googleapis.com/google.iam.v1.logging.AuditData,
+                          policyDelta: {bindingDeltas: [{action: ADD, role: roles/compute.admin, member: "{{ 'serviceAccount:' ~ target_sa }}"},
+                                                        {action: ADD, role: roles/editor, member: "{{ 'user:' ~ outsider }}"}]}}}
+  - sleep: {min: 60, max: 240}
+  - name: GPU instances in regions the company never uses (some hit the quota)
+    source: gcp_audit
+    template: api_call
+    count: 6
+    every: {min: 2, max: 10}
+    vars: {project: "{{ project }}", kind: sa, principal: "{{ target_sa }}", sa_key: "{{ '//iam.googleapis.com/projects/' ~ project.id ~ '/serviceAccounts/' ~ target_sa ~ '/keys/' ~ new_key }}",
+           caller_ip: "{{ attacker_ip }}", user_agent: "google-api-python-client/2.86.0 gdcl/2.86.0 gl-python/3.10.12,gzip(gfe)",
+           service: compute.googleapis.com, method: v1.compute.instances.insert, permission: compute.instances.create, permission_type: ADMIN_WRITE, resource_type: gce_instance,
+           resource_labels: {instance_id: "{{ stable(uuid(), 19, '0123456789') }}", project_id: "{{ project.id }}", zone: "{{ ['us-central1-a', 'us-east1-b', 'asia-east1-a', 'europe-west4-a', 'southamerica-east1-b', 'asia-southeast1-c'][i] }}"},
+           resource_name: "{{ P ~ '/zones/' ~ ['us-central1-a', 'us-east1-b', 'asia-east1-a', 'europe-west4-a', 'southamerica-east1-b', 'asia-southeast1-c'][i] ~ '/instances/gke-node-pool-' ~ hexid(8) }}",
+           request: {"@type": type.googleapis.com/compute.instances.insert, machineType: "{{ 'zones/' ~ ['us-central1-a', 'us-east1-b', 'asia-east1-a', 'europe-west4-a', 'southamerica-east1-b', 'asia-southeast1-c'][i] ~ '/machineTypes/' ~ choice(['a2-highgpu-1g', 'g2-standard-48', 'n2-highcpu-96']) }}", canIpForward: false, deletionProtection: false},
+           status: "{{ {'code': 8, 'message': 'Quota NVIDIA_A100_GPUS exceeded. Limit: 0.0 in region asia-east1.'} if i == 2 else {'code': 8, 'message': 'Quota CPUS exceeded. Limit: 24.0 in region southamerica-east1.'} if i == 4 else none }}"}

@@ -1,0 +1,17 @@
+name: external_port_scan
+description: Fast horizontal/vertical port scan of the public IPs, mostly denied by the firewall
+mitre: [T1046, T1595.001]
+severity: low
+weight: 3
+entities:
+  scanner_ip: "{{ ext_ip() }}"
+  target: "{{ choice(inv.egress_ips) }}"
+  web: "{{ pick_host('web_server') }}"
+steps:
+  - pcap:
+      - {kind: syn_scan, src: "{{ scanner_ip }}", dst: "{{ web.ip }}", ports: "1-1024", open_ports: [80, 443]}
+  - source: fortigate
+    template: traffic_inbound_deny
+    count: {min: 80, max: 200}
+    every: {min: 0.02, max: 0.15}
+    vars: {src_ip: "{{ scanner_ip }}", dst_ip: "{{ target }}", dst_port: "{{ randint(1, 10000) }}"}

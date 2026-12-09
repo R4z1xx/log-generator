@@ -1,0 +1,5 @@
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set logon_type = logon_type | default(weighted({3: 80, 2: 10, 7: 10})) %}
+{% set computer = computer | default(user.workstation if logon_type in [2, 7] and user.workstation else pick_host(['file_server', 'domain_controller', 'db_server', 'mail_server'])) %}
+{{ w.sec(now, computer.fqdn, 4634, 12545, 0) }}<EventData>{{ w.d('TargetUserSid', user.sid) }}{{ w.d('TargetUserName', user.sam) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('TargetLogonId', logon_id()) }}{{ w.d('LogonType', logon_type) }}</EventData></Event>

@@ -1,0 +1,8 @@
+{#- Administrator login on the firewall. Overridable: admin, srcip, status, method -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set admin = admin | default(pick_user(admin=true)) %}
+{% set srcip = srcip | default(admin.workstation.ip if admin.workstation else int_ip('servers')) %}
+{% set status = status | default('success') %}
+{% set method = method | default('https') %}
+{% set meta_severity = 'information' if status == 'success' else 'alert' %}
+{{ fg.header(now, '0100032001' if status == 'success' else '0100032002', 'event', 'system', 'information' if status == 'success' else 'alert') }} logdesc="{{ 'Admin login successful' if status == 'success' else 'Admin login failed' }}" sn="{{ now|epoch }}" user="{{ admin }}" ui="{{ method }}({{ srcip }})" method="{{ method }}" srcip={{ srcip }} dstip={{ fw.ip }} action="login" status="{{ status }}" reason="{{ 'none' if status == 'success' else 'passwd_invalid' }}" profile="super_admin" msg="Administrator {{ admin }} {{ 'logged in successfully' if status == 'success' else 'login failed' }} from {{ method }}({{ srcip }})"

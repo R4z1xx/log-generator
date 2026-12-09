@@ -1,0 +1,32 @@
+{#- sts:AssumeRole by an AWS service (Lambda/EC2/ECS) or AssumeRoleWithWebIdentity from CI (GitHub OIDC).
+    Overridable: account, role, kind ('service'|'oidc'), service, session -#}
+{% import '_lib/aws.j2' as ct with context %}
+{% set account = account | default(aws_account()) %}
+{% set region = account.region %}
+{% set role = role | default(choice(account.roles)) %}
+{% set kind = kind | default('oidc' if role == 'github-actions-deploy' else 'service') %}
+{% set role_arn = 'arn:aws:iam::' ~ account.id ~ ':role/' ~ role %}
+{% set rid = 'AROA' ~ stable(account.id ~ ':role:' ~ role, 17) %}
+{% set key = aws_temp_key() %}
+{% set exp = (now + timedelta(hours=1)).strftime('%b %-d, %Y, %-I:%M:%S %p') %}
+{% if kind == 'oidc' %}
+  {% set session = session | default('GitHubActions') %}
+  {% set identity = {"type": "WebIdentityUser", "principalId": "arn:aws:iam::" ~ account.id ~ ":oidc-provider/token.actions.githubusercontent.com:sts.amazonaws.com:repo:" ~ inv.code | lower ~ "/platform:ref:refs/heads/main", "userName": "repo:" ~ inv.code | lower ~ "/platform:ref:refs/heads/main", "identityProvider": "arn:aws:iam::" ~ account.id ~ ":oidc-provider/token.actions.githubusercontent.com"} %}
+  {% set ev, src, ua = 'AssumeRoleWithWebIdentity', choice(['20.42.' ~ randint(0, 255) ~ '.' ~ randint(1, 254), '4.175.' ~ randint(0, 255) ~ '.' ~ randint(1, 254)]), 'aws-sdk-js/2.1691.0 linux/v20.18.0 configure-aws-credentials-for-github-actions promise' %}
+  {% set rp = {"roleArn": role_arn, "roleSessionName": session, "durationSeconds": 3600} %}
+  {% set resp = {"credentials": {"accessKeyId": key, "sessionToken": "IQoJb3JpZ2luX2VjE" ~ stable(uuid(), 40, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), "expiration": exp},
+                 "subjectFromWebIdentityToken": "repo:" ~ inv.code | lower ~ "/platform:ref:refs/heads/main", "assumedRoleUser": {"assumedRoleId": rid ~ ":" ~ session, "arn": "arn:aws:sts::" ~ account.id ~ ":assumed-role/" ~ role ~ "/" ~ session},
+                 "provider": "arn:aws:iam::" ~ account.id ~ ":oidc-provider/token.actions.githubusercontent.com", "audience": "sts.amazonaws.com"} %}
+{% else %}
+  {% set service = service | default({'lambda-orders-processor-role': 'lambda.amazonaws.com', 'app-ec2-role': 'ec2.amazonaws.com', 'eks-node-role': 'ec2.amazonaws.com', 'backup-service-role': 'backup.amazonaws.com'}.get(role, choice(['lambda.amazonaws.com', 'ec2.amazonaws.com', 'ecs-tasks.amazonaws.com']))) %}
+  {% set session = session | default(choice(account.instances) if service == 'ec2.amazonaws.com' else choice(account.functions) if service == 'lambda.amazonaws.com' else hexid(32)) %}
+  {% set identity = {"type": "AWSService", "invokedBy": service} %}
+  {% set ev, src, ua = 'AssumeRole', service, service %}
+  {% set rp = {"roleArn": role_arn, "roleSessionName": session} %}
+  {% set resp = {"credentials": {"accessKeyId": key, "sessionToken": "IQoJb3JpZ2luX2VjE" ~ stable(uuid(), 40, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'), "expiration": exp},
+                 "assumedRoleUser": {"assumedRoleId": rid ~ ":" ~ session, "arn": "arn:aws:sts::" ~ account.id ~ ":assumed-role/" ~ role ~ "/" ~ session}} %}
+{% endif %}
+{% set meta_host = account.id %}
+{{ ct.record(now, account, region, identity, 'sts.amazonaws.com', ev, src, ua, request_parameters=rp, response_elements=resp,
+             resources=[{"accountId": account.id, "type": "AWS::IAM::Role", "ARN": role_arn}],
+             shared_event_id=uuid() if kind == 'service' else none, tls=kind == 'oidc') }}

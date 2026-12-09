@@ -1,0 +1,6 @@
+{#- SSL-VPN authentication failure. Overridable: user, remip, srccountry, reason -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set user = user | default(pick_user()) %}
+{% set remip = remip | default(home_ip(user) if chance(0.85) else ext_ip()) %}
+{% set meta_severity = 'warning' %}
+{{ fg.header(now, '0101039426', 'event', 'vpn', 'alert') }} logdesc="SSL VPN login fail" action="ssl-login-fail" tunneltype="ssl-web" tunnelid=0 remip={{ remip }} srccountry="{{ srccountry | default(geo(remip)) }}" user="{{ user }}" group="N/A" dst_host="N/A" reason="{{ reason | default('sslvpn_login_permission_denied') }}" msg="SSL user failed to logged in"

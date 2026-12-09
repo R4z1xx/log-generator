@@ -1,0 +1,21 @@
+description: >-
+  Microsoft Entra ID audit logs (AuditLogs category), one record per line as exported by diagnostic settings
+  (Event Hub / storage account). Only operations with real exported samples are generated.
+syslog_format: rfc5424
+file_format: body
+facility: local5
+severity: info
+app: entra-audit
+rate: 0.3
+templates:
+  mfa_service_update: 30
+  app_access_panel_update: 10
+  security_info: 8
+  msi_credentials: 8
+  reset_password: 6
+  user_account: 5
+  invite_guest: 4
+  role_member: 2
+  app_owner: 2
+  app_secret: 3
+  user_consent: 2

@@ -1,0 +1,37 @@
+{#- SharePoint / OneDrive file operation (RecordType 6). Overridable: user, ip, operation, site, folder, file,
+    user_agent, managed, onedrive, app_display, file_size -#}
+{% import '_lib/m365.j2' as m with context %}
+{% set user = user | default(pick_user()) %}{% set u = as_user(user) %}
+{% set ip = ip | default(user_ip(u, now)) %}
+{% set operation = operation | default(weighted({'FileAccessed': 45, 'FilePreviewed': 15, 'FileModified': 15, 'FileDownloaded': 10, 'FileUploaded': 8, 'FileSyncDownloadedFull': 3, 'FileRecycled': 2, 'SharingSet': 1, 'AnonymousLinkCreated': 0.3})) %}
+{% set onedrive = onedrive | default(chance(0.3)) %}
+{% set site = site | default(u.department if u.department in cloud.sharepoint_sites and chance(0.8) else choice(cloud.sharepoint_sites)) %}
+{% set ext = choice(['docx', 'xlsx', 'pptx', 'pdf', 'xlsx', 'docx', 'msg', 'csv']) %}
+{% set file = file | default(choice(['Q' ~ randint(1, 4) ~ '_Report', 'Budget_' ~ now.year, 'Meeting_Notes', 'Contract_' ~ fake.company().split(' ')[0], 'Roadmap', 'Invoice_' ~ randint(10000, 99999), 'Onboarding', 'Pricing_' ~ now.year, 'Org_Chart', 'Customer_List', 'Payroll_' ~ now.strftime('%Y_%m')]) ~ '.' ~ ext) %}
+{% set folder = folder | default('Shared Documents/' ~ choice(['General', 'Projects', 'Reports', 'Templates', 'Archive/' ~ (now.year - 1)])) if not onedrive else 'Documents' %}
+{% if onedrive %}
+  {% set site_url = 'https://' ~ m.OD_HOST ~ '/personal/' ~ (upn(u) | replace('@', '_') | replace('.', '_') | replace('-', '_')) ~ '/' %}
+{% else %}
+  {% set site_url = 'https://' ~ m.SP_HOST ~ '/sites/' ~ site ~ '/' %}
+{% endif %}
+{% set managed = managed | default(ip in inv.egress_ips or chance(0.7)) %}
+{% set sync = operation.startswith('FileSync') %}
+{% set user_agent = user_agent | default('Microsoft SkyDriveSync 24.211.1020.0003 ship; Windows NT 10.0 (22631)' if sync else 'Microsoft Office Excel 2014' if ext == 'xlsx' and chance(0.4) else 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0') %}
+{% set rec = (m.base(now, operation, 6, 'OneDrive' if onedrive else 'SharePoint', upn(u), 'i:0h.f|membership|' ~ cloud.puid(u.sam) | lower ~ '@live.com') | from_json) %}
+{% set corr = uuid() %}
+{% set app_id = "ab9b8c07-8f02-4f72-87fa-80105867a763" if sync else "d3590ed6-52b3-4102-aeff-aad2292ab01c" if 'Office' in user_agent else "00000003-0000-0ff1-ce00-000000000000" %}
+{% set app_name = "OneDrive SyncEngine" if sync else "Microsoft Office" if 'Office' in user_agent else app_display | default("Unknown") %}
+{% set _ = rec.update({"AppAccessContext": {"AADSessionId": stable_uuid('aad:' ~ u.sam ~ now.strftime('%Y%m%d')), "ClientAppId": app_id, "ClientAppName": app_name, "CorrelationId": corr,
+     "TokenIssuedAtTime": (now - timedelta(minutes=randint(2, 55))) | isoz(0, false), "UniqueTokenId": stable(uuid(), 22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_')}}) %}
+{% set _ = rec.update({"ClientIP": ip, "ObjectId": site_url ~ folder ~ '/' ~ file, "CorrelationId": corr,
+  "EventSource": "SharePoint", "ItemType": "File", "ListId": stable_uuid(site_url ~ 'list'), "ListItemUniqueId": stable_uuid(site_url ~ folder ~ file),
+  "Site": stable_uuid(site_url), "UserAgent": user_agent, "WebId": stable_uuid(site_url ~ 'web'), "HighPriorityMediaProcessing": false,
+  "SourceFileExtension": ext, "SiteUrl": site_url, "SourceFileName": file, "SourceRelativeUrl": folder,
+  "ApplicationDisplayName": app_name, "ListBaseType": 1, "ListServerTemplate": 700 if onedrive else 101, "GeoLocation": "EUR", "IsManagedDevice": managed,
+  "DeviceDisplayName": u.workstation.name if managed and u.workstation else none, "Platform": "WinDesktop",
+  "ApplicationId": app_id,
+  "AuthenticationType": "OAuth", "BrowserName": "Edge" if 'Edg/' in user_agent else none, "BrowserVersion": "131.0.0.0" if 'Edg/' in user_agent else none}) %}
+{% if operation in ['FileDownloaded', 'FileUploaded', 'FileSyncDownloadedFull', 'FileModified'] %}{% set _ = rec.update({"FileSizeBytes": file_size | default(randint(18000, 4500000)), "UserSessionId": stable_uuid('sess:' ~ u.sam ~ ip ~ now.strftime('%Y%m%d'))}) %}{% endif %}
+{% if operation in ['SharingSet', 'AnonymousLinkCreated'] %}{% set _ = rec.update({"EventData": "<Type>Edit</Type><MembersCanShare>Yes</MembersCanShare>" if operation == 'SharingSet' else "<Type>View</Type>", "TargetUserOrGroupType": "Guest" if operation == 'AnonymousLinkCreated' else "Member", "TargetUserOrGroupName": "Anonymous" if operation == 'AnonymousLinkCreated' else "Limited Access System Group"}) %}{% endif %}
+{% set meta_host = cloud.tenant_domain %}
+{{ rec | prune('DeviceDisplayName', 'BrowserName', 'BrowserVersion') | json }}

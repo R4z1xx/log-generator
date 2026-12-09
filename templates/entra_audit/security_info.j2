@@ -1,0 +1,31 @@
+{#- Security info registration from My Sign-Ins (Authentication Methods service, IAMUX ids): "started", "registered",
+    then the directory write of the new default method. Overridable: user, ip, method ('app'|'sms'),
+    default_method (false = an extra Authenticator on an account that already has one: no directory write) -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set user = user | default(cloud_user('m365')) %}
+{% set ip = ip | default(user_ip(user, now)) %}
+{% set method = method | default(weighted({'app': 70, 'sms': 30})) %}
+{% set label = {'app': 'Microsoft Authenticator App', 'sms': 'Mobile Phone SMS'}[method] %}
+{% set t2 = now + timedelta(seconds=randint(15, 90), milliseconds=randint(0, 999)) %}
+{% set meta_host = 'entra' %}
+{% set tgt = aad_target('User', entra_oid(user), user.sam, upn(user)) %}
+{{ aad.record(now, 'User started security info registration', 'UserManagement', 'Authentication Methods', 'Add', aad_by_user(user, ip), [tgt],
+   reason='User started the registration for ' ~ label, description='User started the registration for ' ~ label, prefix='IAMUX') }}
+{{ aad.record(t2, 'User registered security info', 'UserManagement', 'Authentication Methods', 'Add', aad_by_user(user, ip), [tgt],
+   reason='User registered ' ~ label, description='User registered ' ~ label, prefix='IAMUX') }}
+{% if method == 'app' and not (default_method | default(true)) %}
+{#- second Authenticator on an account that already has one: the default method list does not change -#}
+{% elif method == 'app' %}
+{% set old = [{"MethodType": 6, "Default": true}] %}
+{% set new = [{"MethodType": 6, "Default": false}, {"MethodType": 7, "Default": true}] %}
+{{ aad.record(t2 + timedelta(milliseconds=randint(200, 900)), 'Update user', 'UserManagement', 'Core Directory', 'Update', aad_by_user(user, ip),
+   [aad_user(user, [aad_prop('StrongAuthenticationMethod', new, old), aad_prop('Included Updated Properties', 'StrongAuthenticationMethod'), aad_prop('TargetId.UserType', 'Member')])],
+   [{"key": "UserType", "value": "Member"}]) }}
+{% else %}
+{% set phone = '+33 6' ~ stable('ph:' ~ user.sam, 8, '0123456789') %}
+{{ aad.record(t2 + timedelta(milliseconds=randint(200, 900)), 'Update user', 'UserManagement', 'Core Directory', 'Update', aad_by_user(user, ip),
+   [aad_user(user, [aad_prop('StrongAuthenticationUserDetails', [{"PhoneNumber": phone, "AlternativePhoneNumber": none, "Email": none, "VoiceOnlyPhoneNumber": none}],
+                                                                 [{"PhoneNumber": none, "AlternativePhoneNumber": none, "Email": none, "VoiceOnlyPhoneNumber": none}]),
+                    aad_prop('Included Updated Properties', 'StrongAuthenticationUserDetails'), aad_prop('TargetId.UserType', 'Member')])],
+   [{"key": "UserType", "value": "Member"}]) }}
+{% endif %}

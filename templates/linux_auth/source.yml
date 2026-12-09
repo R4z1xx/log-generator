@@ -1,0 +1,13 @@
+description: Linux /var/log/auth.log (sshd, sudo, CRON, useradd) - Ubuntu 24.04 rsyslog defaults
+syslog_format: rfc3164
+file_format: line_iso       # "2026-12-09T11:15:58.792703+01:00 host app[pid]: message" (use `line` for pre-24.04 "Mmm dd HH:MM:SS")
+facility: authpriv
+severity: info
+app: sshd
+rate: 1.0
+templates:
+  ssh_accepted_publickey: 20
+  ssh_session_closed: 15
+  sudo_command: 15
+  cron_session: 25
+  ssh_internet_noise: 25

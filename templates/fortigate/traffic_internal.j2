@@ -1,0 +1,13 @@
+{#- East-west traffic between workstations and servers. -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% from '_lib/apps.j2' import internal_services %}
+{% set s = choice(internal_services) %}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set dst_host = dst_host | default(pick_host(s.roles)) %}
+{% set dst_port = dst_port | default(s.port) %}
+{% set service = service | default(s.service) %}
+{% set proto = proto | default(s.proto) %}
+{% set action = action | default('close' if proto == 6 else 'accept') %}
+{% set user = user | default(owner_of(src_host)) %}
+{% set sentbyte = lognormal(7, 1.5, 60) %}{% set rcvdbyte = lognormal(8, 1.8, 40) %}
+{{ fg.header(now, '0000000013', 'traffic', 'forward', 'notice') }} srcip={{ src_host.ip }} srcport={{ port() }} srcintf="{{ fw.interfaces.lan }}" srcintfrole="lan" dstip={{ dst_host.ip }} dstport={{ dst_port }} dstintf="{{ fw.interfaces.srv }}" dstintfrole="lan" srccountry="Reserved" dstcountry="Reserved" sessionid={{ seq('fgt-session', 10000000) }} proto={{ proto }} action="{{ action }}" policyid={{ policyid | default(5) }} policytype="policy" poluuid="{{ stable_uuid('fgt-policy:' ~ (policyid | default(5))) }}" policyname="LAN-to-Servers" {% if user %}user="{{ user }}" group="{{ user.department }}" authserver="{{ inv.netbios_domain }}-AD" {% endif %}service="{{ service }}" trandisp="noop" duration={{ randint(1, 300) }} sentbyte={{ sentbyte }} rcvdbyte={{ rcvdbyte }} sentpkt={{ sentbyte // 900 + 1 }} rcvdpkt={{ rcvdbyte // 1200 + 1 }} appcat="unscanned" srcname="{{ src_host.name }}" dstname="{{ dst_host.name }}" srcmac="{{ src_host.mac }}"

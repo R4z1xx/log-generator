@@ -1,0 +1,10 @@
+name: kerberos_spray_replay
+description: Replay of a real PurpleSharp Kerberos password spray (4625/4771/4768), mapped onto the inventory
+mitre: [T1110.003]
+severity: high
+weight: 1
+entities:
+  victim: "{{ pick_host('workstation') }}"
+steps:
+  - replay: kerberos_user_spray
+    pins: {victim: "{{ victim }}"}

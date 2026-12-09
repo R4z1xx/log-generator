@@ -1,0 +1,7 @@
+{#- Sysmon 22. Overridable: computer, user, image, query, results, process_guid -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set image = image | default(choice(['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE', 'C:\\Windows\\System32\\svchost.exe', 'C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe'])) %}
+{% set query = query | default(choice(inv.common_domains)) %}
+{{ w.sysmon(now, computer.fqdn, 22) }}<EventData>{{ w.d('RuleName', rule | default('-')) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('QueryName', query) }}{{ w.d('QueryStatus', status | default('0')) }}{{ w.d('QueryResults', results | default('::ffff:' ~ ext_ip() ~ ';')) }}{{ w.d('Image', image) }}{{ w.d('User', 'NT AUTHORITY\\NETWORK SERVICE' if 'svchost' in image else inv.netbios_domain ~ '\\' ~ user.sam) }}</EventData></Event>

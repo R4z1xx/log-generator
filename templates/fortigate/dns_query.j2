@@ -1,0 +1,7 @@
+{#- DNS filter log. Overridable: src_host, qname, ipaddr, action, catdesc -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set qname = qname | default(choice(inv.common_domains)) %}
+{% set action = action | default('pass') %}
+{% set dc = pick_host('domain_controller') %}
+{{ fg.header(now, '1501054802', 'utm', 'dns', 'notice' if action == 'pass' else 'warning', 'dns-response') }} policyid={{ policyid | default(12) }} sessionid={{ seq('fgt-session', 10000000) }} srcip={{ dc.ip }} srcport={{ port() }} srcintf="{{ fw.interfaces.srv }}" srcintfrole="lan" dstip=8.8.8.8 dstport=53 dstintf="{{ fw.interfaces.wan }}" dstintfrole="wan" proto=17 profile="default" srcmac="{{ dc.mac }}" xid={{ randint(1, 65535) }} qname="{{ qname }}" qtype="A" qtypeval=1 qclass="IN" ipaddr="{{ ipaddr | default(ext_ip()) }}" msg="{{ msg | default('Domain is monitored' if action == 'pass' else 'Domain was blocked by dns-filter') }}" action="{{ action }}" cat={{ cat | default(52) }} catdesc="{{ catdesc | default('Information Technology') }}"

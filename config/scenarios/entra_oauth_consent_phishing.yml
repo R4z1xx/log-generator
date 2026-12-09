@@ -1,0 +1,31 @@
+name: entra_oauth_consent_phishing
+description: Illicit consent grant - a user consents to a look-alike multi-tenant app asking for mail scopes, then the app reads the mailbox through Graph from a hosting provider
+mitre: [T1566.002, T1528, T1550.001, T1114.002]
+severity: high
+weight: 2
+tags: [cloud, entra, m365]
+entities:
+  victim: "{{ cloud_user('m365') }}"
+  victim_ip: "{{ user_ip(victim) }}"
+  app_name: "{{ choice(['DocuSafe Viewer', 'SharePoint Doc Preview', 'Secure PDF Online', 'Office Add-in Manager']) }}"
+  app_id: "{{ uuid() }}"
+  reply_host: "{{ ext_ip(choice(['US', 'NL', 'DE']), hosting=true) }}"
+  attacker_ip: "{{ ext_ip(choice(['US', 'NL', 'DE']), hosting=true) }}"
+steps:
+  - name: user signs in to the malicious app from the phishing link
+    source: entra_signin
+    template: signin
+    vars: {user: "{{ victim }}", ip: "{{ victim_ip }}", error_code: 0,
+           app: ["{{ app_name }}", "{{ app_id }}", Microsoft Graph, 00000003-0000-0000-c000-000000000000, Browser, 1]}
+  - name: consent to delegated mail scopes
+    source: entra_audit
+    template: user_consent
+    vars: {user: "{{ victim }}", ip: "{{ victim_ip }}", app_name: "{{ app_name }}", app_id: "{{ app_id }}",
+           reply_url: "https://{{ reply_host }}/oauth2/callback", scopes: "Mail.Read Mail.ReadWrite Mail.Send Files.Read.All offline_access User.Read"}
+  - sleep: {min: 60, max: 600}
+  - name: the app pulls the mailbox with the refresh token (no interactive sign-in)
+    source: m365_audit
+    template: exchange_mail
+    count: {min: 4, max: 10}
+    every: {min: 20, max: 120}
+    vars: {user: "{{ victim }}", ip: "{{ attacker_ip }}", operation: MailItemsAccessed, app_id: "{{ app_id }}", count: "{{ randint(20, 200) }}", access_type: Bind}

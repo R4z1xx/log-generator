@@ -1,0 +1,7 @@
+description: Any other Windows channel coming from replayed datasets (no baseline)
+windows: true
+syslog_format: body
+file_format: body
+facility: local1
+rate: 0
+templates: {}

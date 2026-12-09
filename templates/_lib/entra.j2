@@ -1,0 +1,30 @@
+{#- Entra ID AuditLogs record as exported by diagnostic settings (Event Hub / storage), one JSON line.
+    Layout and value conventions from real exports: Elastic azure.auditlogs test data and Splunk attack_data.
+    by      : initiatedBy dict ({user: ...} or {app: ...}), see by_user() / by_app()
+    targets : targetResources list, see target() / prop()
+    prefix  : properties.id service prefix (Directory | IAMUX | SSPR | Invited Users) -#}
+{% macro record(now, op, category, service, op_type, by, targets, additional=[], corr=none, ip=none,
+                result='success', reason='', description=none, prefix='Directory') -%}
+{% set corr = corr or uuid() %}
+{% set t7 = now | isoz(7, false) %}
+{% set app = by.get('app') %}
+{% set ip = ip or (by.user.ipAddress if by.get('user') else ms_ip()) %}
+{% set rec = {
+  "time": t7 ~ "Z",
+  "resourceId": "/tenants/" ~ cloud.tenant_id ~ "/providers/Microsoft.aadiam",
+  "operationName": op, "operationVersion": "1.0", "category": "AuditLogs", "tenantId": cloud.tenant_id,
+  "resultSignature": "None", "resultDescription": description, "durationMs": 0, "callerIpAddress": ip,
+  "correlationId": corr, "identity": app.displayName if app else none, "Level": 4,
+  "properties": {
+    "id": entra_audit_id(prefix, corr), "category": category, "correlationId": corr, "result": result,
+    "resultReason": reason, "activityDisplayName": op,
+    "activityDateTime": t7.rstrip('0').rstrip('.') ~ "+00:00",
+    "loggedByService": service, "operationType": op_type, "userAgent": none,
+    "initiatedBy": by, "targetResources": targets, "additionalDetails": additional}} %}
+{{ rec | prune('resultDescription', 'identity') | json }}
+{%- endmacro %}
+
+
+{% set GRAPH_SPNS = "00000003-0000-0000-c000-000000000000/ags.windows.net;00000003-0000-0000-c000-000000000000;https://canary.graph.microsoft.com;https://graph.microsoft.com;https://ags.windows.net;https://graph.microsoft.us;https://graph.microsoft.com/;https://dod-graph.microsoft.us;https://canary.graph.microsoft.com/;https://graph.microsoft.us/;https://dod-graph.microsoft.us/" %}
+{% set GRAPH_APP_ID = "00000003-0000-0000-c000-000000000000" %}
+{% set EDGE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0" %}

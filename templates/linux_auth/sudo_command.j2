@@ -1,0 +1,16 @@
+{#- sudo usage. Overridable: host, user, command, target, denied, tty (pts number; defaults to the user's audited session) -#}
+{% set host = host | default(pick_host('linux_server')) %}
+{% set user = user | default(pick_user(admin=true)) %}
+{% set command = command | default(choice(['/usr/bin/systemctl restart nginx', '/usr/bin/apt-get update', '/usr/bin/journalctl -u sshd --since today', '/usr/bin/tail -n 200 /var/log/syslog', '/usr/bin/docker ps', '/usr/bin/systemctl status app.service', '/bin/cat /etc/nginx/nginx.conf', '/usr/bin/df -h'])) %}
+{% set target = target | default('root') %}
+{% set denied = denied | default(false) %}
+{% set tty = tty | default(audit.tty_of(host, user)) %}
+{% set meta_host = host.name %}{% set meta_app = 'sudo' %}
+{% if denied %}
+{% set meta_severity = 'alert' %}
+{{ '%8s' | format(user|string) }} : user NOT in sudoers ; TTY=pts/{{ tty }} ; PWD=/home/{{ user }} ; USER={{ target }} ; COMMAND={{ command }}
+{% else %}
+{{ '%8s' | format(user|string) }} : TTY=pts/{{ tty }} ; PWD=/home/{{ user }} ; USER={{ target }} ; COMMAND={{ command }}
+pam_unix(sudo:session): session opened for user {{ target }}(uid=0) by {{ user }}(uid={{ linux_uid(user) }})
+pam_unix(sudo:session): session closed for user {{ target }}
+{% endif %}

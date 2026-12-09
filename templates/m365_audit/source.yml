@@ -1,0 +1,12 @@
+description: Microsoft 365 unified audit log (Office 365 Management Activity API common schema), one record per line
+syslog_format: rfc5424
+file_format: body
+facility: local5
+severity: info
+app: m365-audit
+rate: 1.5
+templates:
+  sharepoint_file: 50
+  exchange_mail: 30
+  aad_login: 18
+  exchange_admin: 2

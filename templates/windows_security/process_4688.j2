@@ -1,0 +1,11 @@
+{#- Process creation (with command line auditing). Overridable: computer, user, image, cmd, parent -#}
+{% import '_lib/windows.j2' as w %}
+{% from '_lib/processes.j2' import benign %}
+{% set p = choice(benign) %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set system = system | default(p.system | default(false)) %}
+{% set image = image | default(p.image | replace('{user}', user.sam)) %}
+{% set cmd = cmd | default(p.cmd | replace('{user}', user.sam)) %}
+{% set parent = parent | default(p.parent) %}
+{{ w.sec(now, computer.fqdn, 4688, 13312, 2) }}<EventData>{{ w.d('SubjectUserSid', 'S-1-5-18' if system else user.sid) }}{{ w.d('SubjectUserName', computer.netbios ~ '$' if system else user.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', '0x3e7' if system else logon_id()) }}{{ w.d('NewProcessId', '0x' ~ hexid(4)) }}{{ w.d('NewProcessName', image) }}{{ w.d('TokenElevationType', '%%1936' if system else elevation | default('%%1938')) }}{{ w.d('ProcessId', '0x' ~ hexid(4)) }}{{ w.d('CommandLine', cmd) }}{{ w.d('TargetUserSid', 'S-1-0-0') }}{{ w.d('TargetUserName', '-') }}{{ w.d('TargetDomainName', '-') }}{{ w.d('TargetLogonId', '0x0') }}{{ w.d('ParentProcessName', parent) }}{{ w.d('MandatoryLabel', 'S-1-16-16384' if system else integrity | default('S-1-16-8192')) }}</EventData></Event>

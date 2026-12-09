@@ -1,0 +1,69 @@
+{#- CloudTrail management event. Baseline picks a realistic call for a human (office hours) or a workload.
+    Overridable: account, region, actor ('sso'|'role'|'iam_user'), user, role, iam_user, identity, event_source,
+    event_name, request_parameters, response_elements, error_code, error_message, read_only, resources,
+    source_ip, user_agent, mfa, additional_event_data -#}
+{% import '_lib/aws.j2' as ct with context %}
+{% set account = account | default(aws_account()) %}
+{% set region = region | default(choice(account.regions)) %}
+{% set actor = actor | default('sso' if office_hours(now) and chance(0.45) else 'role') %}
+{% if actor == 'sso' %}
+  {% set user = user | default(cloud_user('aws')) %}
+  {% set identity = identity | default(aws_identity(account, user=user, now=now)) %}
+  {% set console = chance(0.6) %}
+  {% set source_ip = source_ip | default(user_ip(user, now)) %}
+  {% set user_agent = user_agent | default(choice(ct.CONSOLE_UA) if console else choice(ct.CLI_UA)) %}
+{% elif actor == 'iam_user' %}
+  {% set identity = identity | default(aws_identity(account, iam_user=iam_user | default('svc-terraform'))) %}
+  {% set console = false %}
+  {% set source_ip = source_ip | default(aws_ip(account)) %}
+  {% set user_agent = user_agent | default(ct.SDK_UA[3]) %}
+{% else %}
+  {% set identity = identity | default(aws_identity(account, role=role | default(choice(account.roles)), now=now)) %}
+  {% set console = false %}
+  {% set source_ip = source_ip | default(aws_ip(account)) %}
+  {% set user_agent = user_agent | default(choice(ct.SDK_UA)) %}
+{% endif %}
+{% set bucket = choice(account.buckets) %}{% set inst = choice(account.instances) %}{% set fn = choice(account.functions) %}
+{% set kms_arn = 'arn:aws:kms:' ~ region ~ ':' ~ account.id ~ ':key/' ~ stable_uuid(account.id ~ ':kms') %}
+{% if event_name is not defined %}
+  {% if actor == 'sso' %}
+    {% set calls = [
+      ('ec2.amazonaws.com', 'DescribeInstances', true, {"instancesSet": {}, "filterSet": {}, "includeAllInstances": false}, none, 18),
+      ('ec2.amazonaws.com', 'DescribeSecurityGroups', true, {"securityGroupSet": {}, "securityGroupIdSet": {}, "filterSet": {}}, none, 6),
+      ('s3.amazonaws.com', 'ListBuckets', true, {"Host": "s3." ~ region ~ ".amazonaws.com"}, none, 10),
+      ('s3.amazonaws.com', 'GetBucketPolicy', true, {"bucketName": bucket, "Host": bucket ~ ".s3." ~ region ~ ".amazonaws.com", "policy": ""}, none, 4),
+      ('logs.amazonaws.com', 'FilterLogEvents', true, {"logGroupName": "/aws/lambda/" ~ fn, "startTime": (now.timestamp() * 1000) | int - 3600000, "interleaved": true}, none, 8),
+      ('lambda.amazonaws.com', 'ListFunctions20150331', true, none, none, 5),
+      ('cloudwatch.amazonaws.com', 'GetMetricData', true, {"startTime": (now - timedelta(hours=3)) | isoz, "endTime": now | isoz}, none, 8),
+      ('ec2.amazonaws.com', 'StartInstances', false, {"instancesSet": {"items": [{"instanceId": inst}]}}, {"requestId": uuid(), "instancesSet": {"items": [{"instanceId": inst, "currentState": {"code": 0, "name": "pending"}, "previousState": {"code": 80, "name": "stopped"}}]}}, 1),
+      ('ec2.amazonaws.com', 'StopInstances', false, {"instancesSet": {"items": [{"instanceId": inst}]}, "force": false}, {"requestId": uuid(), "instancesSet": {"items": [{"instanceId": inst, "currentState": {"code": 64, "name": "stopping"}, "previousState": {"code": 16, "name": "running"}}]}}, 1),
+      ('ssm.amazonaws.com', 'StartSession', false, {"target": inst}, {"sessionId": user.sam ~ "-" ~ hexid(17), "tokenValue": "Value hidden due to security reasons.", "streamUrl": "wss://ssmmessages." ~ region ~ ".amazonaws.com/v1/data-channel/" ~ user.sam ~ "-" ~ hexid(17) ~ "?role=publish_subscribe&cell-number=AAEAAQ"}, 2),
+      ('lambda.amazonaws.com', 'UpdateFunctionCode20150331v2', false, {"functionName": fn, "publish": false, "dryRun": false}, {"functionName": fn, "functionArn": "arn:aws:lambda:" ~ region ~ ":" ~ account.id ~ ":function:" ~ fn, "runtime": "python3.12", "codeSize": randint(4000, 900000), "lastModified": now | isoz(3)}, 1),
+      ('iam.amazonaws.com', 'ListRoles', true, none, none, 3),
+      ('ce.amazonaws.com', 'GetCostAndUsage', true, {"timePeriod": {"start": (now - timedelta(days=30)).strftime('%Y-%m-%d'), "end": now.strftime('%Y-%m-%d')}, "granularity": "MONTHLY", "metrics": ["UnblendedCost"]}, none, 2),
+    ] %}
+  {% else %}
+    {% set calls = [
+      ('logs.amazonaws.com', 'CreateLogStream', false, {"logGroupName": "/aws/lambda/" ~ fn, "logStreamName": now.strftime('%Y/%m/%d') ~ "/[$LATEST]" ~ hexid(32)}, none, 14),
+      ('kms.amazonaws.com', 'Decrypt', true, {"encryptionAlgorithm": "SYMMETRIC_DEFAULT", "encryptionContext": {"aws:lambda:FunctionArn": "arn:aws:lambda:" ~ region ~ ":" ~ account.id ~ ":function:" ~ fn}}, none, 14),
+      ('ssm.amazonaws.com', 'GetParameter', true, {"name": "/" ~ account.env ~ "/app/" ~ choice(['db_host', 'db_password', 'api_url', 'feature_flags']), "withDecryption": true}, none, 10),
+      ('secretsmanager.amazonaws.com', 'GetSecretValue', true, {"secretId": account.env ~ "/app/" ~ choice(['database', 'stripe', 'sendgrid'])}, none, 8),
+      ('sts.amazonaws.com', 'GetCallerIdentity', true, none, none, 6),
+      ('ec2.amazonaws.com', 'DescribeInstances', true, {"instancesSet": {"items": [{"instanceId": inst}]}, "filterSet": {}}, none, 8),
+      ('autoscaling.amazonaws.com', 'DescribeAutoScalingGroups', true, {"maxRecords": 100}, none, 5),
+      ('ecr.amazonaws.com', 'GetAuthorizationToken', true, {"registryIds": [account.id]}, none, 4),
+      ('dynamodb.amazonaws.com', 'DescribeTable', true, {"tableName": choice(['orders', 'sessions', 'customers'])}, none, 6),
+      ('backup.amazonaws.com', 'StartBackupJob', false, {"backupVaultName": "Default", "resourceArn": "arn:aws:ec2:" ~ region ~ ":" ~ account.id ~ ":instance/" ~ inst, "iamRoleArn": "arn:aws:iam::" ~ account.id ~ ":role/backup-service-role"}, {"backupJobId": uuid() | upper, "creationDate": now | isoz}, 1),
+    ] %}
+  {% endif %}
+  {% set pick = wpick(calls) %}
+  {% set event_source, event_name, read_only, request_parameters, response_elements = pick[0], pick[1], pick[2], pick[3], pick[4] %}
+{% endif %}
+{% set resources = resources | default([{"accountId": account.id, "type": "AWS::KMS::Key", "ARN": kms_arn}] if event_name == 'Decrypt' else none) %}
+{% set region = 'us-east-1' if (event_source | default('')) in ['iam.amazonaws.com', 'ce.amazonaws.com'] else region %}
+{% set meta_host = account.id %}
+{{ ct.record(now, account, region, identity, event_source, event_name, source_ip, user_agent,
+             request_parameters=request_parameters | default(none), response_elements=response_elements | default(none),
+             error_code=error_code | default(none), error_message=error_message | default(none),
+             additional_event_data=additional_event_data | default(none), resources=resources,
+             read_only=read_only | default(true), console=console and actor == 'sso') }}

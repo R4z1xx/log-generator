@@ -1,0 +1,9 @@
+{#- Common fields of the Management Activity API schema, in the order Microsoft returns them. -#}
+{% macro base(now, operation, record_type, workload, user_id, user_key, result_status=none, user_type=0) -%}
+{{ {"CreationTime": now | isoz(0, false), "Id": uuid(), "Operation": operation, "OrganizationId": cloud.tenant_id,
+    "RecordType": record_type, "ResultStatus": result_status, "UserKey": user_key, "UserType": user_type, "Version": 1,
+    "Workload": workload, "UserId": user_id} | prune('ResultStatus') | json }}
+{%- endmacro %}
+{% set SP_HOST = cloud.tenant_domain.split('.')[0] ~ '.sharepoint.com' %}
+{% set OD_HOST = cloud.tenant_domain.split('.')[0] ~ '-my.sharepoint.com' %}
+{% set EXO_SERVER = ['PAXP193MB', 'PR3P192MB', 'AM9P193MB', 'DU0P192MB'] %}

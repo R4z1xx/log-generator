@@ -1,0 +1,101 @@
+{#- Entra ID interactive sign-in. Baseline: users signing in to M365 / Azure / SSO apps from the office or home.
+    Overridable: user, ip, error_code, app ((name, appId, resourceName, resourceId, clientApp) tuple or app name),
+    user_agent, device ('managed'|'mobile'|'unmanaged'), mfa ('claim'|'push'|'none'), mfa_result_detail,
+    risk_level, risk_events, ca_status, category, login (UPN typed for accounts not in the directory) -#}
+{% set user = user | default(pick_user()) %}
+{% set u = as_user(user) %}
+{% set upn_ = login | default(upn(u)) %}
+{% set ip = ip | default(user_ip(u, now)) %}
+{% set office = ip in inv.egress_ips %}
+{% set A = cloud.enterprise_apps %}
+{% set apps = [
+  ('Microsoft Office', 'd3590ed6-52b3-4102-aeff-aad2292ab01c', 'Office 365 Exchange Online', '00000002-0000-0ff1-ce00-000000000000', 'Mobile Apps and Desktop clients', 25),
+  ('Microsoft Teams', '1fec8e78-bce4-4aaf-ab1b-5451cc387264', 'Microsoft Teams Services', 'cc15fd57-2c6c-4117-a88c-83b1d56b4bbe', 'Mobile Apps and Desktop clients', 20),
+  ('OfficeHome', '4765445b-32c6-49b0-83e6-1d93765276ca', 'Microsoft Graph', '00000003-0000-0000-c000-000000000000', 'Browser', 12),
+  ('Office 365 SharePoint Online', '00000003-0000-0ff1-ce00-000000000000', 'Office 365 SharePoint Online', '00000003-0000-0ff1-ce00-000000000000', 'Browser', 10),
+  ('OneDrive SyncEngine', 'ab9b8c07-8f02-4f72-87fa-80105867a763', 'Office 365 SharePoint Online', '00000003-0000-0ff1-ce00-000000000000', 'Mobile Apps and Desktop clients', 8),
+  ('Microsoft Outlook', '5d661950-3475-41cd-a2c3-d671a3162bc1', 'Office 365 Exchange Online', '00000002-0000-0ff1-ce00-000000000000', 'Mobile Apps and Desktop clients', 8),
+  ('Slack', A['Slack'], 'Slack', A['Slack'], 'Browser', 4),
+] %}
+{% if u.department in cloud.azure_access %}{% set apps = apps + [('Azure Portal', 'c44b4083-3bb0-49c1-b47d-974e53cbdf3c', 'Windows Azure Service Management API', '797f4846-ba00-4fd7-ba43-dac1f8f63013', 'Browser', 8)] %}{% endif %}
+{% if u.department in cloud.aws_permission_sets %}{% set apps = apps + [('AWS IAM Identity Center', A['AWS IAM Identity Center'], 'AWS IAM Identity Center', A['AWS IAM Identity Center'], 'Browser', 8)] %}{% endif %}
+{% if u.department == 'Sales' %}{% set apps = apps + [('Salesforce', A['Salesforce'], 'Salesforce', A['Salesforce'], 'Browser', 15)] %}{% endif %}
+{% if u.department in ['Engineering', 'IT'] %}{% set apps = apps + [('GitHub Enterprise Cloud', A['GitHub Enterprise Cloud'], 'GitHub Enterprise Cloud', A['GitHub Enterprise Cloud'], 'Browser', 8)] %}{% endif %}
+{% if app is defined and app is string %}{% set app = (apps + [('Azure Portal', 'c44b4083-3bb0-49c1-b47d-974e53cbdf3c', 'Windows Azure Service Management API', '797f4846-ba00-4fd7-ba43-dac1f8f63013', 'Browser', 1), ('Microsoft Azure CLI', '04b07795-8ddb-461a-bbee-02f9e1bf7b46', 'Windows Azure Service Management API', '797f4846-ba00-4fd7-ba43-dac1f8f63013', 'Mobile Apps and Desktop clients', 1)]) | selectattr('0', 'equalto', app) | first %}{% endif %}
+{% set app = app | default(wpick(apps)) %}
+{% set error_code = error_code | default(weighted({0: 90, 50140: 4, 50074: 3, 50126: 2.5, 53003: 0.5})) | int %}
+{% set device = device | default('managed' if chance(0.8) else 'mobile') %}
+{% set ws = u.workstation %}
+{% if device == 'managed' and ws %}
+  {% set dd = {"deviceId": stable_uuid(ws.name ~ ':aad'), "displayName": ws.name, "operatingSystem": "Windows10", "browser": "Edge 131.0.0", "isCompliant": true, "isManaged": true, "trustType": "Hybrid Azure AD joined"} %}
+  {% set ua_default = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0' %}
+{% elif device == 'mobile' %}
+  {% set dd = {"deviceId": stable_uuid(u.sam ~ ':iphone'), "displayName": u.first ~ "'s iPhone", "operatingSystem": "Ios 18.1.1", "browser": "Mobile Safari", "isCompliant": true, "isManaged": true, "trustType": "Azure AD registered"} %}
+  {% set ua_default = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' %}
+{% else %}
+  {% set dd = {"deviceId": "", "operatingSystem": "Windows10", "browser": "Chrome 131.0.0", "isCompliant": false, "isManaged": false} %}
+  {% set ua_default = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' %}
+{% endif %}
+{% set user_agent = user_agent | default(ua_default) %}
+{% set descs = {0: none, 50126: 'Invalid username or password or Invalid on-premise username or password.', 50074: 'Strong Authentication is required.',
+  50140: "This error occurred due to 'Keep me signed in' interrupt when the user was signing-in.", 500121: 'Authentication failed during strong authentication request.',
+  50053: "The account is locked, you've tried to sign in too many times with an incorrect user ID or password.", 53003: 'Access has been blocked by Conditional Access policies. The access policy does not allow token issuance.',
+  50076: 'Due to a configuration change made by your administrator, or because you moved to a new location, you must use multi-factor authentication to access the resource.',
+  50034: 'The user account does not exist in the directory. To sign into this application, the account must be added to the directory.', 50057: 'The user account is disabled.'} %}
+{% set mfa = mfa | default('claim' if error_code == 0 and chance(0.85) else 'push' if error_code == 0 else 'none') %}
+{% set ts = now | isoz(7, false) ~ '+00:00' %}
+{% set pwd_ok = error_code not in [50126, 50053, 50034, 50057] %}
+{% set steps = [{"authenticationStepDateTime": ts, "authenticationMethod": "Password" if mfa != 'claim' or error_code != 0 else "Previously satisfied", "authenticationMethodDetail": "Password in the cloud" if mfa != 'claim' or error_code != 0 else none, "succeeded": pwd_ok,
+                 "authenticationStepResultDetail": ("Correct password" if pwd_ok else "Invalid username or password or Invalid on-premise username or password.") if (mfa != 'claim' or error_code != 0) else "First factor requirement satisfied by claim in the token",
+                 "authenticationStepRequirement": "Primary authentication", "StatusSequence": 0, "RequestSequence": 0} | prune('authenticationMethodDetail')] %}
+{% if mfa == 'claim' %}
+  {% set _ = steps.append({"authenticationStepDateTime": ts, "authenticationMethod": "Previously satisfied", "succeeded": true, "authenticationStepResultDetail": "MFA requirement satisfied by claim in the token", "authenticationStepRequirement": "Primary authentication", "StatusSequence": 0, "RequestSequence": 1}) %}
+{% elif error_code == 500121 %}
+  {% set _ = steps[0].update({"succeeded": false, "authenticationStepResultDetail": "Authentication failed during strong authentication request.", "RequestSequence": 1}) %}
+  {% set t_mfa = now + timedelta(seconds=randint(3, 25)) %}{% set seq = (t_mfa.timestamp() * 1000) | int %}
+  {% set _ = steps.append({"authenticationStepDateTime": t_mfa | isoz(0, false) ~ '+00:00', "authenticationMethod": "Mobile app notification", "succeeded": false,
+                           "authenticationStepResultDetail": mfa_result_detail | default('MFA denied; user declined the authentication'),
+                           "authenticationStepRequirement": "Primary authentication", "StatusSequence": seq + randint(1500, 9000), "RequestSequence": seq}) %}
+{% elif mfa == 'push' %}
+  {% set _ = steps.append({"authenticationStepDateTime": ts, "authenticationMethod": "Mobile app notification", "authenticationMethodDetail": "Microsoft Authenticator", "succeeded": error_code == 0,
+                           "authenticationStepResultDetail": "MFA successfully completed" if error_code == 0 else mfa_result_detail | default('MFA denied; user declined the authentication'),
+                           "authenticationStepRequirement": "Primary authentication", "StatusSequence": 0, "RequestSequence": 1}) %}
+{% endif %}
+{#- an MFA denial (500121) never reaches CA evaluation: real records show notApplied #}
+{% set ca_status = ca_status | default('failure' if error_code == 53003 else 'success' if error_code == 0 else 'notApplied') %}
+{% set policies = [
+  {"id": stable_uuid('ca:mfa'), "displayName": "CA001 - Require MFA for all users", "enforcedGrantControls": ["Mfa"], "enforcedSessionControls": [], "result": "success" if error_code == 0 else "notApplied"},
+  {"id": stable_uuid('ca:legacy'), "displayName": "CA002 - Block legacy authentication", "enforcedGrantControls": ["Block"], "enforcedSessionControls": [], "result": "failure" if error_code == 53003 else "notApplied"},
+  {"id": stable_uuid('ca:admins'), "displayName": "CA003 - Admins require compliant device", "enforcedGrantControls": ["RequireCompliantDevice"], "enforcedSessionControls": [], "result": ("success" if dd.isCompliant else "failure") if u.admin and error_code == 0 else "notApplied"},
+] %}
+{% set loc = geo_city(ip) %}
+{% set risk_level = risk_level | default('none') %}
+{% set corr = uuid() %}
+{% set props = {
+  "id": uuid(), "createdDateTime": ts, "userDisplayName": u.display if u.last else upn_, "userPrincipalName": upn_, "userId": entra_oid(u) if u.last else stable_uuid(upn_),
+  "appId": app[1], "appDisplayName": app[0], "ipAddress": ip,
+  "status": {"errorCode": error_code, "failureReason": descs.get(error_code), "additionalDetails": ("MFA requirement satisfied by claim in the token" if mfa == 'claim' else "MFA completed in Azure AD" if mfa == 'push' else none) if error_code == 0 else none} | prune('failureReason', 'additionalDetails'),
+  "clientAppUsed": app[4], "userAgent": user_agent, "deviceDetail": dd,
+  "location": {"city": loc.city, "state": loc.state, "countryOrRegion": loc.cc, "geoCoordinates": {"latitude": loc.lat, "longitude": loc.lon}},
+  "mfaDetail": {"authMethod": "Mobile app notification", "authDetail": "Microsoft Authenticator"} if mfa == 'push' and error_code == 0 else {"authMethod": "Mobile app notification"} if error_code == 500121 else none,
+  "correlationId": corr, "conditionalAccessStatus": ca_status, "appliedConditionalAccessPolicies": policies,
+  "originalRequestId": uuid(), "isInteractive": true, "tokenIssuerName": "", "tokenIssuerType": "AzureAD",
+  "authenticationProcessingDetails": [{"key": "Legacy TLS (TLS 1.0, 1.1, 3DES)", "value": "False"}, {"key": "Is CAE Token", "value": "False"}],
+  "networkLocationDetails": [{"networkType": "trustedNamedLocation", "networkNames": ["HQ egress"]}] if office else [],
+  "processingTimeInMilliseconds": randint(40, 400), "riskDetail": "none", "riskLevelAggregated": risk_level, "riskLevelDuringSignIn": risk_level,
+  "riskState": "atRisk" if risk_level != 'none' else "none", "riskEventTypes": risk_events | default([]), "riskEventTypes_v2": risk_events | default([]),
+  "resourceDisplayName": app[2], "resourceId": app[3], "resourceTenantId": cloud.tenant_id, "homeTenantId": cloud.tenant_id,
+  "authenticationDetails": steps, "authenticationRequirementPolicies": [],
+  "authenticationRequirement": "multiFactorAuthentication" if mfa != 'none' or error_code in [500121, 50074] else "singleFactorAuthentication",
+  "alternateSignInName": upn_, "signInIdentifier": upn_, "servicePrincipalId": "", "userType": "Member", "flaggedForReview": false,
+  "isTenantRestricted": false, "autonomousSystemNumber": asn(ip).number, "crossTenantAccessType": "none", "privateLinkDetails": {},
+  "uniqueTokenIdentifier": stable(uuid(), 22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'),
+  "incomingTokenType": "none", "authenticationProtocol": "none", "tenantId": cloud.tenant_id,
+  "appServicePrincipalId": none, "resourceServicePrincipalId": stable_uuid('sp:' ~ app[3]), "clientCredentialType": "none",
+  "managedIdentityType": "none", "rngcStatus": 0, "ssoExtensionVersion": "", "sessionId": stable_uuid(u.sam ~ now.strftime('%Y%m%d') ~ ip),
+} | prune('mfaDetail') %}
+{% set meta_host = cloud.tenant_domain %}
+{{ {"time": now | isoz(7), "resourceId": "/tenants/" ~ cloud.tenant_id ~ "/providers/Microsoft.aadiam", "operationName": "Sign-in activity",
+    "operationVersion": "1.0", "category": category | default("SignInLogs"), "tenantId": cloud.tenant_id, "resultType": error_code | string,
+    "resultSignature": "None", "resultDescription": descs.get(error_code), "durationMs": 0, "callerIpAddress": ip, "correlationId": corr,
+    "identity": props.userDisplayName, "Level": 4, "location": loc.cc, "properties": props} | prune('resultDescription') | json }}

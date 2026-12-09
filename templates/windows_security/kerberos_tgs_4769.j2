@@ -1,0 +1,8 @@
+{#- Service ticket request. Overridable: user, src_host, service, enc (0x12 AES / 0x17 RC4), dc -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
+{% set target = pick_host(['file_server', 'domain_controller', 'db_server', 'mail_server']) %}
+{% set service = service | default(target.netbios ~ '$') %}
+{{ w.sec(now, dc.fqdn, 4769, 14337, 0) }}<EventData>{{ w.d('TargetUserName', user.sam ~ '@' ~ inv.domain | upper) }}{{ w.d('TargetDomainName', inv.domain | upper) }}{{ w.d('ServiceName', service) }}{{ w.d('ServiceSid', inv.domain_sid ~ '-' ~ randint(1000, 3000)) }}{{ w.d('TicketOptions', ticket_options | default('0x40810000')) }}{{ w.d('TicketEncryptionType', enc | default('0x12')) }}{{ w.d('IpAddress', '::ffff:' ~ src_host.ip) }}{{ w.d('IpPort', port()) }}{{ w.d('Status', '0x0') }}{{ w.d('LogonGuid', guid()) }}{{ w.d('TransmittedServices', '-') }}</EventData></Event>

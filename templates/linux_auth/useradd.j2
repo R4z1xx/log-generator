@@ -1,0 +1,8 @@
+{#- Local account creation (persistence). Overridable: host, new_user, uid, tty, by (admin whose sudo root shell runs it) -#}
+{% set host = host | default(pick_host('linux_server')) %}
+{% set new_user = new_user | default('sysupdate') %}
+{% set uid = uid | default(audit.add_local_user(new_user)) %}
+{% set tty = tty | default(audit.tty_of(host, by, root=true) if by is defined else randint(0, 3)) %}
+{% set meta_host = host.name %}{% set meta_app = 'useradd' %}{% set meta_pid = pid() %}{% set meta_severity = 'notice' %}
+new group: name={{ new_user }}, GID={{ uid }}
+new user: name={{ new_user }}, UID={{ uid }}, GID={{ uid }}, home=/home/{{ new_user }}, shell=/bin/bash, from=/dev/pts/{{ tty }}

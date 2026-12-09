@@ -1,0 +1,9 @@
+description: PowerShell Operational script block logging (4104), one XML event per line
+windows: true
+syslog_format: body
+file_format: body
+facility: local1
+severity: info
+rate: 0.2
+templates:
+  scriptblock_4104: 100

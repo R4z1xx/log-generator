@@ -1,0 +1,7 @@
+{#- NTLM credential validation on a DC. Overridable: user (User or string), workstation, status, dc -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set status = status | default('0x0') %}
+{% set workstation = workstation | default(user.workstation.netbios if user.workstation is defined and user.workstation else pick_host('workstation').netbios) %}
+{{ w.sec(now, dc.fqdn, 4776, 14336, 0, '0x8020000000000000' if status == '0x0' else '0x8010000000000000') }}<EventData>{{ w.d('PackageName', 'MICROSOFT_AUTHENTICATION_PACKAGE_V1_0') }}{{ w.d('TargetUserName', user) }}{{ w.d('Workstation', workstation) }}{{ w.d('Status', status) }}</EventData></Event>

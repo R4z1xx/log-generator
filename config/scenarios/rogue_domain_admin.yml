@@ -1,0 +1,26 @@
+name: rogue_domain_admin
+description: New AD account created and added to Domain Admins, used on a server, then the Security log is cleared
+mitre: [T1136.002, T1098, T1078.002, T1070.001]
+severity: critical
+weight: 1
+entities:
+  actor: "{{ pick_user(admin=true) }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  new_user: "{{ choice(['svc_sccm2', 'adm_backup', 'helpdesk_tmp', 'svc_exchsync']) }}"
+  server: "{{ pick_host(['file_server', 'db_server']) }}"
+steps:
+  - source: windows_security
+    template: user_created_4720
+    vars: {actor: "{{ actor }}", dc: "{{ dc }}", new_user: "{{ new_user }}"}
+  - sleep: {min: 5, max: 30}
+  - source: windows_security
+    template: group_member_added_4728
+    vars: {actor: "{{ actor }}", dc: "{{ dc }}", member: "{{ new_user }}", group: Domain Admins, group_rid: 512}
+  - sleep: {min: 30, max: 120}
+  - source: windows_security
+    template: logon_4624
+    vars: {user: "{{ new_user }}", computer: "{{ server }}", logon_type: 3, src_host: "{{ actor.workstation }}", auth: NTLM, privileged: true}
+  - sleep: {min: 30, max: 90}
+  - source: windows_security
+    template: log_cleared_1102
+    vars: {computer: "{{ server }}", user: "{{ actor }}"}

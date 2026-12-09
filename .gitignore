@@ -1,0 +1,12 @@
+.env
+output/*
+!output/.gitkeep
+pcaps/*
+!pcaps/.gitkeep
+.cache/
+.pcap/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/

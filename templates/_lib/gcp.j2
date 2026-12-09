@@ -1,0 +1,82 @@
+{#- Assemble one Cloud Audit Logs LogEntry. -#}
+{% macro entry(now, project, principal, kind, service, method, permission, permission_type, resource_type, resource_labels,
+               resource_name, caller_ip, user_agent, request=none, response=none, status=none, location=none,
+               service_data=none, metadata=none, log=none, severity=none, sa_key=none, granted=true, operation=none) -%}
+{% set log = log or ('activity' if permission_type in ['ADMIN_WRITE'] else 'data_access') %}
+{% set failed = status is not none and status.get('code', 0) != 0 %}
+{#- Compute Engine mutations are long-running operations: the call logs operation.first and the completion
+    logs a second, slimmer entry with operation.last (both share the operation id). A call rejected up front
+    (quota, permission) never creates an operation. #}
+{% set lro = operation is none and service == 'compute.googleapis.com' and permission_type == 'ADMIN_WRITE' and not failed %}
+{% if lro %}
+  {% set op_id = 'operation-' ~ (now | epoch_ms | replace('.', '')) ~ '-' ~ hexid(13) ~ '-' ~ hexid(8) ~ '-' ~ hexid(8) %}
+  {% set operation = {"id": op_id, "producer": service, "first": true} %}
+  {% set labels = {"compute.googleapis.com/root_trigger_id": uuid()} %}
+  {% set response = {"@type": "type.googleapis.com/operation", "id": stable(op_id, 19, '0123456789'), "name": op_id,
+                     "operationType": method.rsplit('.', 1)[1], "progress": "0", "status": "RUNNING",
+                     "insertTime": ((now - timedelta(hours=8)) | isoz(3, false)) ~ '-08:00',
+                     "targetLink": "https://www.googleapis.com/compute/v1/" ~ resource_name,
+                     "selfLink": "https://www.googleapis.com/compute/v1/" ~ resource_name.rsplit('/', 2)[0] ~ '/operations/' ~ op_id,
+                     "user": principal, "zone": "https://www.googleapis.com/compute/v1/" ~ resource_name.rsplit('/', 2)[0]} %}
+{% endif %}
+{% set auth = {"principalEmail": principal, "principalSubject": ('serviceAccount:' if kind == 'sa' else 'user:') ~ principal,
+               "serviceAccountKeyName": sa_key} | prune('serviceAccountKeyName') %}
+{% set rec = {
+  "protoPayload": {
+    "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+    "status": status or {},
+    "authenticationInfo": auth,
+    "requestMetadata": {"callerIp": caller_ip, "callerSuppliedUserAgent": user_agent,
+                        "requestAttributes": {"time": (now + timedelta(microseconds=randint(800, 9000))) | isoz(9), "auth": {}}, "destinationAttributes": {}},
+    "serviceName": service,
+    "methodName": method,
+    "authorizationInfo": [{"resource": resource_name, "permission": permission, "granted": granted and not failed,
+                           "resourceAttributes": {"service": service.split('.')[0], "name": resource_name, "type": permission.rsplit('.', 1)[0]},
+                           "permissionType": permission_type}],
+    "resourceName": resource_name,
+    "serviceData": service_data,
+    "request": request,
+    "response": response,
+    "metadata": metadata,
+    "resourceLocation": {"currentLocations": [location]} if location else none,
+  } | prune('serviceData', 'request', 'response', 'metadata', 'resourceLocation'),
+  "insertId": stable(uuid(), 12, 'abcdefghijklmnopqrstuvwxyz0123456789'),
+  "resource": {"type": resource_type, "labels": resource_labels},
+  "timestamp": now | isoz(9),
+  "severity": severity or ('ERROR' if failed else 'NOTICE' if log == 'activity' else 'INFO'),
+  "logName": "projects/" ~ project.id ~ "/logs/cloudaudit.googleapis.com%2F" ~ log,
+  "operation": operation,
+  "labels": labels | default(none),
+  "receiveTimestamp": (now + timedelta(milliseconds=randint(150, 900))) | isoz(9),
+} | prune('operation', 'labels') %}
+{{ rec | json }}
+{%- if lro %}
+{% set done = now + timedelta(seconds=randint(8, 45)) %}
+{% set last = {
+  "protoPayload": {
+    "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+    "authenticationInfo": {"principalEmail": principal},
+    "requestMetadata": {"callerIp": caller_ip, "callerSuppliedUserAgent": user_agent},
+    "serviceName": service,
+    "methodName": method,
+    "resourceName": resource_name,
+    "request": {"@type": "type.googleapis.com/" ~ method.split('.', 1)[1]},
+  },
+  "insertId": stable(uuid(), 12, 'abcdefghijklmnopqrstuvwxyz0123456789'),
+  "resource": {"type": resource_type, "labels": resource_labels},
+  "timestamp": done | isoz(3),
+  "severity": "NOTICE",
+  "logName": "projects/" ~ project.id ~ "/logs/cloudaudit.googleapis.com%2Factivity",
+  "operation": {"id": operation.id, "producer": service, "last": true},
+  "receiveTimestamp": (done + timedelta(milliseconds=randint(150, 900))) | isoz(9),
+} %}
+{{ '\n' ~ (last | json) }}
+{%- endif %}
+{%- endmacro %}
+
+{% set GCLOUD_UA = 'google-cloud-sdk gcloud/502.0.0 command/gcloud.{cmd} invocation-id/{inv} environment/None environment-version/None client-os/{os} interactive/True from-script/False python/3.12.6 term/xterm-256color,gzip(gfe)' %}
+{% set CONSOLE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36,gzip(gfe)' %}
+{% set SA_UA = ['google-api-python-client/2.151.0 gdcl/2.151.0 gl-python/3.12.7,gzip(gfe)', 'grpc-java-netty/1.68.1,gzip(gfe)',
+                'google-cloud-sdk gcloud/502.0.0 command/gcloud.run.deploy invocation-id/{inv} environment/github_actions environment-version/None client-os/LINUX interactive/False from-script/True python/3.12.6,gzip(gfe)',
+                'Terraform/1.9.8 (+https://www.terraform.io) Terraform-Plugin-SDK/2.33.0 terraform-provider-google/6.11.0,gzip(gfe)',
+                'gcloud-golang-storage/1.47.0 gl-go/1.23.2 gccl/1.47.0,gzip(gfe)'] %}

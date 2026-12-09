@@ -1,0 +1,12 @@
+{#- Sysmon 1. Overridable: computer, user, image, cmd, parent_image, parent_cmd, desc, product, company, orig, integrity, hashes, cwd, process_guid, parent_guid, process_id -#}
+{% import '_lib/windows.j2' as w %}
+{% from '_lib/processes.j2' import benign %}
+{% set p = choice(benign) %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set system = system | default(p.system | default(false)) %}
+{% set image = image | default(p.image | replace('{user}', user.sam)) %}
+{% set fname = image.split('\\')[-1] %}
+{% set parent_image = parent_image | default(p.parent) %}
+{% set uname = 'NT AUTHORITY\\SYSTEM' if system else inv.netbios_domain ~ '\\' ~ user.sam %}
+{{ w.sysmon(now, computer.fqdn, 1) }}<EventData>{{ w.d('RuleName', rule | default('-')) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image) }}{{ w.d('FileVersion', ver | default(p.ver)) }}{{ w.d('Description', desc | default(p.desc)) }}{{ w.d('Product', product | default(p.product)) }}{{ w.d('Company', company | default(p.company)) }}{{ w.d('OriginalFileName', orig | default(p.orig)) }}{{ w.d('CommandLine', cmd | default(p.cmd | replace('{user}', user.sam))) }}{{ w.d('CurrentDirectory', cwd | default('C:\\Windows\\system32\\' if system else 'C:\\Users\\' ~ user.sam ~ '\\')) }}{{ w.d('User', uname) }}{{ w.d('LogonGuid', guid()) }}{{ w.d('LogonId', '0x3e7' if system else logon_id()) }}{{ w.d('TerminalSessionId', 0 if system else 1) }}{{ w.d('IntegrityLevel', integrity | default('System' if system else 'Medium')) }}{{ w.d('Hashes', hashes | default('SHA1=' ~ hexid(40) | upper ~ ',MD5=' ~ md5() ~ ',SHA256=' ~ sha256() ~ ',IMPHASH=' ~ md5())) }}{{ w.d('ParentProcessGuid', parent_guid | default(guid())) }}{{ w.d('ParentProcessId', parent_pid | default(pid())) }}{{ w.d('ParentImage', parent_image) }}{{ w.d('ParentCommandLine', parent_cmd | default(parent_image if ' ' not in parent_image else '"' ~ parent_image ~ '"')) }}{{ w.d('ParentUser', uname) }}</EventData></Event>

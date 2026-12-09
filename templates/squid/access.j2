@@ -1,0 +1,20 @@
+{#- One proxy request. Overridable: src_host, user, method, url, status, bytes, content_type, dst_ip, action -#}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set user = user | default(owner_of(src_host)) %}
+{% set domain = domain | default(choice(inv.common_domains)) %}
+{% set method = method | default(weighted({'CONNECT': 75, 'GET': 22, 'POST': 3})) %}
+{% set url = url | default(domain ~ ':443' if method == 'CONNECT' else 'http://' ~ domain ~ choice(['/', '/index.html', '/favicon.ico', '/static/app.js', '/api/v2/events', '/images/logo.png'])) %}
+{#- a CONNECT only shows the tunnel outcome: the HTTP status inside TLS is invisible to the proxy #}
+{% set status = status | default(weighted({200: 98.5, 403: 1.5}) if method == 'CONNECT' else weighted({200: 90, 304: 4, 404: 3, 403: 1, 302: 2})) %}
+{% if status == 403 %}{% set default_action = 'TCP_DENIED' %}
+{% elif method == 'CONNECT' %}{% set default_action = 'TCP_TUNNEL' %}
+{% elif status == 304 %}{% set default_action = choice(['TCP_REFRESH_UNMODIFIED', 'TCP_INM_HIT']) %}
+{% elif status == 200 and method == 'GET' %}{% set default_action = weighted({'TCP_MISS': 80, 'TCP_HIT': 10, 'TCP_REFRESH_MODIFIED': 5, 'TCP_MEM_HIT': 5}) %}
+{% else %}{% set default_action = 'TCP_MISS' %}{% endif %}
+{% set action = action | default(default_action) %}
+{#- denials return Squid's ERR_ACCESS_DENIED page, 304s only headers #}
+{% set bytes = bytes | default(randint(3850, 4100) if status == 403 else randint(280, 460) if status in [304, 302] else lognormal(8.5, 1.8, 120)) %}
+{% set content_type = content_type | default('text/html' if status == 403 else '-' if method == 'CONNECT' or status == 304 else choice(['text/html', 'application/json', 'text/css', 'application/javascript', 'image/png'])) %}
+{% set dst_ip = dst_ip | default(ext_ip()) %}
+{% set meta_host = (inv.hosts_where(role='proxy') or [src_host])[0].name %}{% set meta_pid = 1234 %}
+{{ now|epoch_ms }} {{ '%6d' | format(elapsed | default(lognormal(5.5, 1.4, 1))) }} {{ src_host.ip }} {{ action }}/{{ status }} {{ bytes }} {{ method }} {{ url }} {{ user or '-' }} {{ 'HIER_DIRECT/' ~ dst_ip if action not in ['TCP_DENIED', 'TCP_HIT', 'TCP_MEM_HIT', 'TCP_INM_HIT'] else 'HIER_NONE/-' }} {{ content_type }}

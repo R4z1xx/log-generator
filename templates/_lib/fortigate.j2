@@ -1,0 +1,7 @@
+{#- FortiOS 7.x syslog header (default "standard" format, key=value). -#}
+{% macro header(now, logid, type, subtype, level='notice', eventtype=None) -%}
+date={{ now|ts('%Y-%m-%d') }} time={{ now|ts('%H:%M:%S') }} devname="{{ fw.name }}" devid="{{ fw.serial }}" eventtime={{ now|epoch_ns }} tz="{{ now|tzoffset }}" logid="{{ logid }}" type="{{ type }}" subtype="{{ subtype }}"{% if eventtype %} eventtype="{{ eventtype }}"{% endif %} level="{{ level }}" vd="{{ fw.vdom }}"
+{%- endmacro %}
+{% macro country(ip) -%}
+{{ geo(ip) }}
+{%- endmacro %}

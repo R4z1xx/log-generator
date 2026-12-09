@@ -1,0 +1,7 @@
+{#- Logon with explicit credentials (runas, net use /user). Overridable: user, target_user, computer, target_server -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user(admin=true))) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set target_user = target_user | default(user) %}
+{% set target_server = target_server | default(pick_host(['file_server', 'db_server'])) %}
+{{ w.sec(now, computer.fqdn, 4648, 12544, 0) }}<EventData>{{ w.d('SubjectUserSid', user.sid) }}{{ w.d('SubjectUserName', user.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', logon_id()) }}{{ w.d('LogonGuid', '{00000000-0000-0000-0000-000000000000}') }}{{ w.d('TargetUserName', target_user) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('TargetLogonGuid', '{00000000-0000-0000-0000-000000000000}') }}{{ w.d('TargetServerName', target_server.fqdn if target_server.fqdn is defined else target_server) }}{{ w.d('TargetInfo', target_server.fqdn if target_server.fqdn is defined else target_server) }}{{ w.d('ProcessId', '0x' ~ hexid(4)) }}{{ w.d('ProcessName', process_name | default('C:\\Windows\\System32\\svchost.exe')) }}{{ w.d('IpAddress', '-') }}{{ w.d('IpPort', '-') }}</EventData></Event>

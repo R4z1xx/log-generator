@@ -1,0 +1,88 @@
+{#- Azure Resource Manager write/action/delete operation: emits the "Start" record and the "Success"/"Failure"
+    record sharing one correlationId (reads are not in the Activity log).
+    Overridable: subscription, kind ('user'|'sp'), user, sp, operation, resource_id, caller_ip, status
+    ('Succeeded'|'Failed'), role, request_body (dict, logged JSON-encoded on Start), response_body, app -#}
+{% set sub = subscription | default(cloud.azure_subscriptions[0] if chance(0.7) else choice(cloud.azure_subscriptions)) %}
+{% set kind = kind | default('user' if office_hours(now) and chance(0.5) else 'sp') %}
+{% set vm = choice(sub.vms) %}{% set st = choice(sub.storage_accounts) %}{% set kv = sub.key_vaults[0] %}{% set web = sub.web_apps[0] %}
+{% set R = '/subscriptions/' ~ sub.id ~ '/resourceGroups/' %}
+{% if operation is not defined %}
+  {% if kind == 'user' %}
+    {% set ops = [
+      ('Microsoft.Compute/virtualMachines/start/action', R ~ vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ vm.name, 8),
+      ('Microsoft.Compute/virtualMachines/deallocate/action', R ~ vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ vm.name, 6),
+      ('Microsoft.Compute/virtualMachines/restart/action', R ~ vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ vm.name, 3),
+      ('Microsoft.Compute/virtualMachines/write', R ~ vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ vm.name, 3),
+      ('Microsoft.Network/networkSecurityGroups/securityRules/write', R ~ sub.resource_groups[2] ~ '/providers/Microsoft.Network/networkSecurityGroups/nsg-' ~ sub.env ~ '-app/securityRules/allow-' ~ choice(['https', 'appgw', 'monitoring']), 2),
+      ('Microsoft.Web/sites/restart/action', R ~ web.rg ~ '/providers/Microsoft.Web/sites/' ~ web.name, 4),
+      ('Microsoft.Web/sites/config/write', R ~ web.rg ~ '/providers/Microsoft.Web/sites/' ~ web.name ~ '/config/appsettings', 2),
+      ('Microsoft.KeyVault/vaults/secrets/write', R ~ kv.rg ~ '/providers/Microsoft.KeyVault/vaults/' ~ kv.name ~ '/secrets/' ~ choice(['sql-admin', 'api-key', 'smtp-relay']), 1),
+      ('Microsoft.Resources/tags/write', R ~ vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ vm.name ~ '/providers/Microsoft.Resources/tags/default', 2),
+    ] %}
+  {% else %}
+    {% set ops = [
+      ('Microsoft.Resources/deployments/write', R ~ sub.resource_groups[0] ~ '/providers/Microsoft.Resources/deployments/' ~ choice(['app', 'infra', 'network']) ~ '-' ~ now.strftime('%Y%m%d') ~ '-' ~ hexid(6), 10),
+      ('Microsoft.Web/sites/write', R ~ web.rg ~ '/providers/Microsoft.Web/sites/' ~ web.name, 6),
+      ('Microsoft.Storage/storageAccounts/listKeys/action', R ~ st.rg ~ '/providers/Microsoft.Storage/storageAccounts/' ~ st.name, 8),
+      ('Microsoft.Compute/snapshots/write', R ~ vm.rg ~ '/providers/Microsoft.Compute/snapshots/' ~ vm.name ~ '-osdisk-' ~ now.strftime('%Y%m%d'), 4),
+      ('Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems/backup/action', R ~ sub.resource_groups[3] ~ '/providers/Microsoft.RecoveryServices/vaults/rsv-' ~ sub.env ~ '/backupFabrics/Azure/protectionContainers/IaasVMContainer;iaasvmcontainerv2;' ~ vm.rg ~ ';' ~ vm.name ~ '/protectedItems/VM;iaasvmcontainerv2;' ~ vm.rg ~ ';' ~ vm.name, 5),
+      ('Microsoft.Insights/autoscalesettings/write', R ~ web.rg ~ '/providers/Microsoft.Insights/autoscalesettings/' ~ web.name ~ '-autoscale', 2),
+    ] %}
+  {% endif %}
+  {% set o = wpick(ops) %}{% set operation, resource_id = o[0], o[1] %}
+{% endif %}
+{#- token claims are strings in the export; nbf == iat, ARM tokens live 60-90 min #}
+{% set iat = now.timestamp() | int - randint(120, 3000) %}{% set token_life = randint(3900, 5400) %}
+{% if kind == 'user' %}
+  {% set who = user | default(cloud_user('azure')) %}
+  {% set caller_ip = caller_ip | default(user_ip(who, now)) %}
+  {% set app = app | default('c44b4083-3bb0-49c1-b47d-974e53cbdf3c' if chance(0.7) else '04b07795-8ddb-461a-bbee-02f9e1bf7b46') %}
+  {% set oid = entra_oid(who) %}
+  {% set caller = upn(who) %}
+  {% set claims = {"aud": "https://management.core.windows.net/", "iss": "https://sts.windows.net/" ~ cloud.tenant_id ~ "/",
+     "iat": iat | string, "nbf": iat | string, "exp": (iat + token_life) | string,
+     "http://schemas.microsoft.com/claims/authnclassreference": "1", "aio": stable(uuid(), 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'),
+     "http://schemas.microsoft.com/claims/authnmethodsreferences": "pwd,mfa", "appid": app, "appidacr": "0",
+     "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname": who.last, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname": who.first,
+     "ipaddr": caller_ip, "name": who.display, "http://schemas.microsoft.com/identity/claims/objectidentifier": oid,
+     "puid": cloud.puid(who.sam), "http://schemas.microsoft.com/identity/claims/scope": "user_impersonation",
+     "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": stable(oid, 43, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'),
+     "http://schemas.microsoft.com/identity/claims/tenantid": cloud.tenant_id,
+     "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name": caller, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": caller,
+     "uti": stable(uuid(), 22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'), "ver": "1.0", "xms_tcdt": "1600000000"} %}
+  {% set ptype = 'User' %}
+{% else %}
+  {% set spn = sp | default(cloud.service_principals[0] if 'deployments' in operation or 'sites/write' in operation else cloud.service_principals[1] if 'backup' in operation or 'snapshots' in operation else choice(cloud.service_principals)) %}
+  {% set caller_ip = caller_ip | default(choice(['20.111.', '51.103.', '4.211.']) ~ randint(0, 255) ~ '.' ~ randint(1, 254)) %}
+  {% set oid = spn.object_id %}
+  {% set caller = spn.app_id %}
+  {% set claims = {"aud": "https://management.core.windows.net/", "iss": "https://sts.windows.net/" ~ cloud.tenant_id ~ "/",
+     "iat": iat | string, "nbf": iat | string, "exp": (iat + token_life) | string,
+     "aio": stable(uuid(), 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'), "appid": spn.app_id, "appidacr": "1",
+     "idtyp": "app", "http://schemas.microsoft.com/identity/claims/identityprovider": "https://sts.windows.net/" ~ cloud.tenant_id ~ "/",
+     "http://schemas.microsoft.com/identity/claims/objectidentifier": oid,
+     "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": oid, "http://schemas.microsoft.com/identity/claims/tenantid": cloud.tenant_id,
+     "uti": stable(uuid(), 22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'), "ver": "1.0"} %}
+  {% set ptype = 'ServicePrincipal' %}
+{% endif %}
+{% set status = status | default('Succeeded' if chance(0.98) else 'Failed') %}
+{% set role = role | default('Owner' if kind == 'user' and chance(0.3) else 'Contributor') %}
+{% set evidence = {"role": role, "roleAssignmentScope": "/subscriptions/" ~ sub.id, "roleAssignmentId": stable(sub.id ~ oid ~ role, 32, '0123456789abcdef'),
+                   "roleDefinitionId": stable(role, 32, '0123456789abcdef'), "principalId": oid | replace('-', ''), "principalType": ptype} %}
+{% set corr = uuid() %}{% set dur = randint(400, 9000) %}
+{% set rid = resource_id | upper %}
+{% set op_up = operation | upper %}
+{% set short = operation.split('/') %}
+{% set code = {'Succeeded': ('OK' if not operation.endswith('/write') else choice(['OK', 'Created'])), 'Failed': choice(['Forbidden', 'Conflict', 'BadRequest'])}[status] %}
+{% set meta_host = sub.name %}
+{% for phase in ['Start', 'Success' if status == 'Succeeded' else 'Failure'] %}
+{% set t = now if loop.first else now + timedelta(milliseconds=dur) %}
+{% set props = {"eventCategory": "Administrative", "entity": resource_id, "message": operation, "hierarchy": cloud.tenant_id ~ "/" ~ sub.id} %}
+{% if not loop.first %}{% set _ = props.update({"statusCode": code, "serviceRequestId": uuid(), "responseBody": (response_body | json) if response_body is defined and response_body is not none else none} | prune('responseBody')) %}
+{% elif request_body is defined and request_body is not none %}{% set _ = props.update({"requestbody": request_body | json}) %}{% endif %}
+{{ {"time": t | isoz(7), "resourceId": rid, "operationName": op_up, "category": "Administrative",
+    "resultType": phase, "resultSignature": ('Started.' if loop.first else ('Succeeded.' ~ code if status == 'Succeeded' else 'Failed.' ~ code)),
+    "durationMs": 0 if loop.first else dur, "callerIpAddress": caller_ip, "correlationId": corr,
+    "identity": {"authorization": {"scope": resource_id, "action": operation, "evidence": evidence}, "claims": claims},
+    "level": "Information" if status == 'Succeeded' or loop.first else "Error", "location": "global", "properties": props} | json }}
+{% endfor %}

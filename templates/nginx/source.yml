@@ -1,0 +1,10 @@
+description: Nginx access log (combined format) of the public website in the DMZ
+syslog_format: rfc3164
+file_format: body
+facility: local5
+severity: info
+app: nginx
+rate: 1.5
+diurnal: true
+templates:
+  access: 100

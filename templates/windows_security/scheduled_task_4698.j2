@@ -1,0 +1,9 @@
+{#- Scheduled task created. Overridable: computer, user, task_name, command, arguments -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set task_name = task_name | default('\\Microsoft\\Windows\\UpdateCheck') %}
+{% set command = command | default('C:\\Users\\Public\\update.exe') %}
+{% set xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\"><RegistrationInfo><Date>" ~ (now|win_ts)[:19] ~ "</Date><Author>" ~ inv.netbios_domain ~ "\\" ~ user.sam ~ "</Author><URI>" ~ task_name ~ "</URI></RegistrationInfo><Triggers><LogonTrigger><Enabled>true</Enabled></LogonTrigger></Triggers><Principals><Principal id=\"Author\"><RunLevel>HighestAvailable</RunLevel><UserId>" ~ user.sid ~ "</UserId><LogonType>InteractiveToken</LogonType></Principal></Principals><Settings><Hidden>true</Hidden></Settings><Actions Context=\"Author\"><Exec><Command>" ~ command ~ "</Command><Arguments>" ~ (arguments | default('')) ~ "</Arguments></Exec></Actions></Task>" %}
+{% set meta_severity = 'notice' %}
+{{ w.sec(now, computer.fqdn, 4698, 12804, 1) }}<EventData>{{ w.d('SubjectUserSid', user.sid) }}{{ w.d('SubjectUserName', user.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', logon_id()) }}{{ w.d('TaskName', task_name) }}{{ w.d('TaskContent', xml) }}{{ w.d('ClientProcessStartKey', randint(1000000000000, 9999999999999)) }}{{ w.d('ClientProcessId', pid()) }}{{ w.d('ParentProcessId', pid()) }}{{ w.d('RpcCallClientLocality', 0) }}{{ w.d('FQDN', computer.fqdn) }}</EventData></Event>

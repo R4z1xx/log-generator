@@ -1,0 +1,4 @@
+{#- A cron session (root or www-data). The execve rule only logs auid>=1000, so only PAM/LOGIN records. Overridable: host, user -#}
+{% set host = host | default(pick_host(['linux_server', 'proxy', 'web_server'], os='linux_ubuntu')) %}
+{% set meta_host = host.name %}
+{{ audit.cron(host, now, user | default(weighted({'root': 90, 'www-data': 10}))) }}

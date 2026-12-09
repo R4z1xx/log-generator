@@ -1,0 +1,11 @@
+name: mimikatz_otrf_replay
+description: Replay of the OTRF Empire Mimikatz logonpasswords recording (Sysmon + Security)
+mitre: [T1003.001]
+severity: critical
+weight: 1
+entities:
+  victim: "{{ pick_host('workstation') }}"
+steps:
+  - replay: otrf_mimikatz_logonpasswords
+    pins: {victim: "{{ victim }}"}
+    max_gap: 2

@@ -1,0 +1,9 @@
+{#- Web filter block. Overridable: src_host, user, hostname, url, dst_ip, catdesc, cat, action -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set cats = [(26, 'Malicious Websites'), (61, 'Phishing'), (59, 'Proxy Avoidance'), (19, 'Gambling'), (90, 'Newly Observed Domain'), (86, 'Spam URLs')] %}
+{% set c = choice(cats) %}
+{% set src_host = src_host | default(pick_host('workstation')) %}
+{% set user = user | default(owner_of(src_host)) %}
+{% set action = action | default('blocked') %}
+{% set meta_severity = 'warning' %}
+{{ fg.header(now, '0316013056' if action == 'blocked' else '0317013312', 'utm', 'webfilter', 'warning' if action == 'blocked' else 'notice', 'ftgd_blk' if action == 'blocked' else 'ftgd_allow') }} policyid={{ policyid | default(12) }} sessionid={{ seq('fgt-session', 10000000) }} {% if user %}user="{{ user }}" group="{{ user.department }}" authserver="{{ inv.netbios_domain }}-AD" {% endif %}srcip={{ src_host.ip }} srcport={{ port() }} srcintf="{{ fw.interfaces.lan }}" srcintfrole="lan" dstip={{ dst_ip | default(ext_ip()) }} dstport={{ dst_port | default(443) }} dstintf="{{ fw.interfaces.wan }}" dstintfrole="wan" proto=6 service="{{ service | default('HTTPS') }}" hostname="{{ hostname | default(mal_domain()) }}" profile="default" action="{{ action }}" reqtype="direct" url="{{ url | default('/') }}" sentbyte={{ randint(80, 900) }} rcvdbyte=0 direction="outgoing" msg="{{ 'URL belongs to a denied category in policy' if action == 'blocked' else 'URL belongs to an allowed category in policy' }}" method="domain" cat={{ cat | default(c[0]) }} catdesc="{{ catdesc | default(c[1]) }}" crscore=30 craction=4194304 crlevel="high"

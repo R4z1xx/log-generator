@@ -1,0 +1,7 @@
+{% set host = host | default(pick_host('linux_server')) %}
+{% set user = user | default(pick_user(admin=true)) %}
+{% set src_ip = src_ip | default(user.workstation.ip if user.workstation else int_ip('workstations')) %}
+{% set meta_host = host.name %}{% set meta_app = 'sshd' %}{% set meta_pid = pid() %}{% set p = src_port | default(port()) %}
+Received disconnect from {{ src_ip }} port {{ p }}:11: disconnected by user
+Disconnected from user {{ user }} {{ src_ip }} port {{ p }}
+pam_unix(sshd:session): session closed for user {{ user }}

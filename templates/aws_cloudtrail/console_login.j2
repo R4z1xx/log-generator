@@ -1,0 +1,34 @@
+{#- ConsoleLogin (signin.amazonaws.com). Federated users via IAM Identity Center log as AssumedRole; IAM users
+    (break-glass, attacker-created) as IAMUser. Overridable: account, user, iam_user, success, mfa, source_ip,
+    user_agent, error_message -#}
+{% import '_lib/aws.j2' as ct with context %}
+{% set account = account | default(aws_account()) %}
+{% set success = success | default(chance(0.97)) %}
+{% if iam_user is defined %}
+  {% set identity = {"type": "IAMUser", "principalId": "AIDA" ~ stable(account.id ~ ':user:' ~ iam_user, 17), "arn": "arn:aws:iam::" ~ account.id ~ ":user/" ~ iam_user, "accountId": account.id, "userName": iam_user} %}
+  {% set mfa = mfa | default(false) %}
+  {% set source_ip = source_ip | default(ext_ip()) %}
+{% else %}
+  {% set user = user | default(cloud_user('aws')) %}
+  {% set identity = aws_identity(account, user=user, now=now) %}
+  {% set _ = identity.pop('accessKeyId') %}
+  {% set mfa = mfa | default(true) %}
+  {% set source_ip = source_ip | default(user_ip(user, now)) %}
+  {#- the federation session is minted by the SAML/OIDC exchange a second before ConsoleLogin #}
+  {% set _ = identity.sessionContext.attributes.update({"creationDate": (now - timedelta(seconds=1)) | isoz}) %}
+{% endif %}
+{% set user_agent = user_agent | default(choice(ct.CONSOLE_UA[1:])) %}
+{% if iam_user is defined %}
+  {% set aed = {"LoginTo": "https://console.aws.amazon.com/console/home?hashArgs=%23&isauthcode=true&region=" ~ account.region ~ "&state=hashArgsFromTB_" ~ account.region ~ "_" ~ hexid(16),
+                "MobileVersion": "No", "MFAIdentifier": "arn:aws:iam::" ~ account.id ~ ":mfa/" ~ iam_user if mfa else none,
+                "MFAUsed": "Yes" if mfa else "No"} | prune('MFAIdentifier') %}
+{% else %}
+  {#- federated sign-in: no LoginTo, and MFA is the IdP's business so CloudTrail always says No #}
+  {% set aed = {"MobileVersion": "No", "MFAUsed": "No"} %}
+{% endif %}
+{% set meta_host = account.id %}
+{{ ct.record(now, account, 'us-east-1', identity, 'signin.amazonaws.com', 'ConsoleLogin', source_ip, user_agent,
+             response_elements={"ConsoleLogin": "Success" if success else "Failure"},
+             error_message=none if success else error_message | default('Failed authentication'),
+             additional_event_data=aed, read_only=false, event_type='AwsConsoleSignIn', request_id=false,
+             tls=iam_user is defined, host='signin.aws.amazon.com') }}

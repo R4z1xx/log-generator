@@ -1,0 +1,25 @@
+{#- Catalogue of outbound applications as FortiGate application control names them. -#}
+{% set web_apps = [
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'HTTPS.BROWSER', 'appid': 40568, 'appcat': 'Web.Client', 'apprisk': 'medium'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Microsoft.Portal', 'appid': 41469, 'appcat': 'Collaboration', 'apprisk': 'elevated'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Microsoft.Teams', 'appid': 43541, 'appcat': 'Collaboration', 'apprisk': 'elevated'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Microsoft.Outlook.Office.365', 'appid': 33182, 'appcat': 'Email', 'apprisk': 'medium'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Google.Services', 'appid': 41468, 'appcat': 'General.Interest', 'apprisk': 'elevated'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'GitHub', 'appid': 15862, 'appcat': 'Collaboration', 'apprisk': 'elevated'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Slack', 'appid': 36218, 'appcat': 'Collaboration', 'apprisk': 'elevated'},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'app': 'Zoom', 'appid': 38254, 'appcat': 'Video/Audio', 'apprisk': 'elevated'},
+  {'service': 'HTTP', 'port': 80, 'proto': 6, 'app': 'HTTP.BROWSER_Chrome', 'appid': 34040, 'appcat': 'Web.Client', 'apprisk': 'elevated'},
+  {'service': 'HTTP', 'port': 80, 'proto': 6, 'app': 'MS.Windows.Update', 'appid': 16218, 'appcat': 'Update', 'apprisk': 'low'},
+  {'service': 'DNS', 'port': 53, 'proto': 17, 'app': 'DNS', 'appid': 16195, 'appcat': 'Network.Service', 'apprisk': 'elevated'},
+  {'service': 'NTP', 'port': 123, 'proto': 17, 'app': 'NTP', 'appid': 16270, 'appcat': 'Network.Service', 'apprisk': 'elevated'},
+] %}
+{% set internal_services = [
+  {'service': 'SMB', 'port': 445, 'proto': 6, 'roles': ['file_server', 'domain_controller']},
+  {'service': 'LDAP', 'port': 389, 'proto': 6, 'roles': ['domain_controller']},
+  {'service': 'KERBEROS', 'port': 88, 'proto': 6, 'roles': ['domain_controller']},
+  {'service': 'DNS', 'port': 53, 'proto': 17, 'roles': ['domain_controller']},
+  {'service': 'MS-SQL', 'port': 1433, 'proto': 6, 'roles': ['db_server']},
+  {'service': 'HTTPS', 'port': 443, 'proto': 6, 'roles': ['mail_server', 'linux_server']},
+  {'service': 'SSH', 'port': 22, 'proto': 6, 'roles': ['linux_server']},
+  {'service': 'RDP', 'port': 3389, 'proto': 6, 'roles': ['file_server', 'db_server']},
+] %}

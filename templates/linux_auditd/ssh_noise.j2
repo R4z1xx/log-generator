@@ -1,0 +1,7 @@
+{#- Internet SSH password guessing against the public bastion. Overridable: host, user, src_ip, valid -#}
+{% set exposed = [] %}{% for h in inv.hosts_where(os='linux_ubuntu') if h.public_ip and 22 in h.services %}{{ exposed.append(h) or '' }}{% endfor %}
+{% set host = host | default(exposed | first or pick_host('linux_server', os='linux_ubuntu')) %}
+{% set user = user | default(choice(['root', 'root', 'root', 'admin', 'ubuntu', 'test', 'oracle', 'postgres', 'git', 'user', 'deploy'])) %}
+{% set valid = valid | default(user == 'root' or inv.user(user | string) is not none) %}
+{% set meta_host = host.name %}
+{{ audit.ssh_failure(host, user | string, src_ip | default(ext_ip()), now, valid) }}

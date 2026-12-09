@@ -1,0 +1,9 @@
+{#- Account created + enabled (4720, 4722) on a DC. Overridable: actor, new_user, dc -#}
+{% import '_lib/windows.j2' as w %}
+{% set actor = as_user(actor | default(pick_user(admin=true))) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set new_user = new_user | default('svc_update') %}
+{% set new_sid = inv.domain_sid ~ '-' ~ randint(5000, 9000) %}
+{% set lid = logon_id() %}
+{{ w.sec(now, dc.fqdn, 4720, 13824, 0) }}<EventData>{{ w.d('TargetUserName', new_user) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('TargetSid', new_sid) }}{{ w.d('SubjectUserSid', actor.sid) }}{{ w.d('SubjectUserName', actor.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', lid) }}{{ w.d('PrivilegeList', '-') }}{{ w.d('SamAccountName', new_user) }}{{ w.d('DisplayName', '%%1793') }}{{ w.d('UserPrincipalName', new_user ~ '@' ~ inv.domain) }}{{ w.d('HomeDirectory', '%%1793') }}{{ w.d('HomePath', '%%1793') }}{{ w.d('ScriptPath', '%%1793') }}{{ w.d('ProfilePath', '%%1793') }}{{ w.d('UserWorkstations', '%%1793') }}{{ w.d('PasswordLastSet', '%%1794') }}{{ w.d('AccountExpires', '%%1794') }}{{ w.d('PrimaryGroupId', '513') }}{{ w.d('AllowedToDelegateTo', '-') }}{{ w.d('OldUacValue', '0x0') }}{{ w.d('NewUacValue', '0x15') }}<Data Name='UserAccountControl'>&#10;&#9;&#9;%%2080&#10;&#9;&#9;%%2082&#10;&#9;&#9;%%2084</Data>{{ w.d('UserParameters', '%%1793') }}{{ w.d('SidHistory', '-') }}{{ w.d('LogonHours', '%%1797') }}</EventData></Event>
+{{ w.sec(now, dc.fqdn, 4722, 13824, 0) }}<EventData>{{ w.d('TargetUserName', new_user) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('TargetSid', new_sid) }}{{ w.d('SubjectUserSid', actor.sid) }}{{ w.d('SubjectUserName', actor.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', lid) }}</EventData></Event>

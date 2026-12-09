@@ -1,0 +1,126 @@
+# loggen - synthetic enterprise log generator
+#
+#   docker compose up -d                          generator only (files in ./output/logs)
+#   docker compose --profile sink up -d           + local syslog receiver (./output/sink), set SYSLOG_ENABLED=true
+#   docker compose --profile ids up -d            + Suricata on replayed PCAPs (set LOGGEN_PCAP=true)
+#
+# Configuration: .env (copy .env.example) and ./config/*.yml
+
+name: loggen
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  # One-shot: create output folders and hand them to the unprivileged generator user
+  init:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /out/logs /out/sink /data/cache /data/state /data/pcap/queue /data/pcap/baseline && chown -R ${LOGGEN_UID:-10001}:${LOGGEN_GID:-10001} /out/logs /out/sink /data/cache /data/state /data/pcap"]
+    volumes:
+      - ./output:/out
+      - loggen-cache:/data/cache
+      - loggen-state:/data/state
+      - pcap:/data/pcap
+    restart: "no"
+    logging: *logging
+
+  generator:
+    build:
+      context: .
+      target: runtime
+    image: loggen:${LOGGEN_VERSION:-latest}
+    restart: unless-stopped
+    command: ["run"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LOGGEN_OUTPUT_DIR: /var/log/loggen
+      LOGGEN_CACHE: /data/cache
+      LOGGEN_STATE: /data/state
+      LOGGEN_PCAP_DIR: /data/pcap
+    volumes:
+      - ./config:/app/config:ro
+      - ./templates:/app/templates:ro
+      - ./output/logs:/var/log/loggen
+      - loggen-cache:/data/cache
+      - loggen-state:/data/state      # company identity of this instance: delete it for a new company
+      - pcap:/data/pcap
+    depends_on:
+      init: {condition: service_completed_successfully}
+    user: "${LOGGEN_UID:-10001}:${LOGGEN_GID:-10001}"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 512M}
+
+  # Local syslog receiver for testing without a SIEM: writes ./output/sink/<proto>-<port>.log
+  sink:
+    profiles: ["sink"]
+    image: loggen:${LOGGEN_VERSION:-latest}
+    build: {context: ., target: runtime}
+    restart: unless-stopped
+    command: ["sink", "--dir", "/sink",
+              "--listen", "tcp:5514", "--listen", "tcp:5515", "--listen", "tcp:5516",
+              "--listen", "tcp:5517", "--listen", "tcp:5518", "--listen", "tcp:5519",
+              "--listen", "tcp:5520", "--listen", "tcp:5521", "--listen", "tcp:5522", "--listen", "tcp:5523",
+              "--listen", "tcp:5524", "--listen", "tcp:5525",
+              "--listen", "udp:5514", "--listen", "udp:5515", "--listen", "udp:5516",
+              "--listen", "udp:5517", "--listen", "udp:5518"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    user: "${LOGGEN_UID:-10001}:${LOGGEN_GID:-10001}"
+    volumes:
+      - ./output/sink:/sink
+    healthcheck: {disable: true}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: *logging
+
+  # ---- IDS profile: tcpreplay -> dummy0 <- Suricata (shared network namespace)
+  ids-replayer:
+    profiles: ["ids"]
+    build: ./ids/replayer
+    image: loggen-replayer:${LOGGEN_VERSION:-latest}
+    restart: unless-stopped
+    networks: [ids]             # own bridge only for rule downloads; capture is on dummy0, replayed packets never leave it
+    cap_add: [NET_ADMIN, NET_RAW]
+    environment:
+      MBPS: ${IDS_REPLAY_MBPS:-20}
+      INTERVAL: ${IDS_REPLAY_INTERVAL:-5}
+    volumes:
+      - pcap:/pcap
+      - ./pcaps:/pcap/custom:ro
+    logging: *logging
+
+  suricata:
+    profiles: ["ids"]
+    image: jasonish/suricata:${SURICATA_VERSION:-7.0}
+    restart: unless-stopped
+    network_mode: "service:ids-replayer"
+    depends_on:
+      ids-replayer: {condition: service_healthy}
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    entrypoint: ["/bin/sh", "/ids/run.sh"]
+    environment:
+      UPDATE_RULES: ${SURICATA_UPDATE_RULES:-yes}
+    volumes:
+      - ./ids/suricata/run.sh:/ids/run.sh:ro
+      - suricata-lib:/var/lib/suricata
+      - ./output/suricata:/var/log/suricata
+    logging: *logging
+
+networks:
+  ids: {}
+
+volumes:
+  loggen-cache:
+  loggen-state:
+  pcap:
+  suricata-lib:

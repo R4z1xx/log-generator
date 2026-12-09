@@ -1,0 +1,10 @@
+{#- combined log format. Overridable: client_ip, method, path, status, bytes, ua, referrer, web.
+    Error/redirect sizes are nginx's built-in pages (server_tokens on). -#}
+{% set web = web | default(pick_host('web_server')) %}
+{% set pages = ['/', '/', '/products', '/products/widget-pro', '/about', '/contact', '/careers', '/blog', '/blog/2026/security-update', '/static/css/main.css', '/static/js/app.js', '/images/hero.webp', '/favicon.ico', '/robots.txt', '/api/v1/search?q=widget', '/login'] %}
+{% set uas = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'] %}
+{% set path = path | default(choice(pages)) %}
+{% set method = method | default('POST' if path == '/login' and chance(0.5) else 'GET') %}
+{% set status = status | default(weighted({200: 88, 304: 5, 404: 4, 301: 2, 500: 1})) %}
+{% set meta_host = web.name %}
+{{ client_ip | default(ext_ip()) }} - {{ remote_user | default('-') }} [{{ now|ts('%d/%b/%Y:%H:%M:%S %z') }}] "{{ method }} {{ path }} HTTP/{{ http_version | default('1.1') }}" {{ status }} {% set fixed = {304: 0, 301: 169, 302: 145, 404: 153, 500: 177, 502: 157} %}{{ bytes | default(fixed[status] if status in fixed else lognormal(8, 1.5, 150)) }} "{{ referrer | default(choice(['-', '-', 'https://www.google.com/', 'https://' ~ inv.public_domain ~ '/'])) }}" "{{ ua | default(choice(uas)) }}"

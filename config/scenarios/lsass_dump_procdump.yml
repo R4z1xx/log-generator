@@ -1,0 +1,21 @@
+name: lsass_dump_procdump
+description: Admin RDPs to a workstation and dumps LSASS with procdump (real Atomic Red Team recording)
+mitre: [T1021.001, T1003.001]
+severity: critical
+weight: 2
+entities:
+  admin: "{{ pick_user(admin=true) }}"
+  victim: "{{ pick_host('workstation') }}"
+steps:
+  - source: windows_security
+    template: logon_4624
+    vars: {user: "{{ admin }}", computer: "{{ victim }}", logon_type: 10, src_host: "{{ admin.workstation }}"}
+  - source: fortigate
+    template: traffic_internal
+    vars: {src_host: "{{ admin.workstation }}", dst_host: "{{ victim }}", dst_port: 3389, service: RDP, proto: 6, user: "{{ admin }}"}
+  - sleep: {min: 10, max: 30}
+  - replay: lsass_procdump
+    pins: {victim: "{{ victim }}", user: "{{ admin }}"}
+  - source: windows_sysmon
+    template: process_access_10
+    vars: {computer: "{{ victim }}", user: "{{ admin }}", source_image: 'C:\Windows\Temp\procdump64.exe', access: "0x1fffff", rule: "technique_id=T1003,technique_name=Credential Dumping"}

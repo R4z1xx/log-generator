@@ -1,0 +1,6 @@
+{#- User added to sudo group. Overridable: host, member -#}
+{% set host = host | default(pick_host('linux_server')) %}
+{% set member = member | default('sysupdate') %}
+{% set meta_host = host.name %}{% set meta_app = 'usermod' %}{% set meta_pid = pid() %}{% set meta_severity = 'notice' %}
+add '{{ member }}' to group 'sudo'
+add '{{ member }}' to shadow group 'sudo'

@@ -1,0 +1,17 @@
+name: schtasks_persistence
+description: Scheduled task created to run a binary from a user-writable path (template 4698 + real Sysmon replay)
+mitre: [T1053.005]
+severity: medium
+weight: 1
+entities:
+  victim_user: "{{ pick_user() }}"
+  victim: "{{ victim_user.workstation }}"
+steps:
+  - source: windows_security
+    template: process_4688
+    vars: {computer: "{{ victim }}", user: "{{ victim_user }}", image: 'C:\Windows\System32\schtasks.exe', cmd: 'schtasks.exe /create /sc onlogon /tn "\Microsoft\Windows\UpdateCheck" /tr "C:\Users\Public\update.exe" /rl highest /f', parent: 'C:\Windows\System32\cmd.exe', system: false}
+  - source: windows_security
+    template: scheduled_task_4698
+    vars: {computer: "{{ victim }}", user: "{{ victim_user }}", task_name: '\Microsoft\Windows\UpdateCheck', command: 'C:\Users\Public\update.exe'}
+  - replay: schtasks_persistence
+    pins: {victim: "{{ victim }}", user: "{{ victim_user }}"}

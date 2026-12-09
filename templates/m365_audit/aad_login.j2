@@ -1,0 +1,23 @@
+{#- Azure AD logon as recorded in the M365 audit log (RecordType 15, AzureActiveDirectoryStsLogon).
+    Overridable: user, ip, error_code, app_id, user_agent, login (UPN typed for unknown accounts) -#}
+{% import '_lib/m365.j2' as m with context %}
+{% set user = user | default(pick_user()) %}{% set u = as_user(user) %}
+{% set uid = login | default(upn(u)) %}
+{% set oid = entra_oid(u) if u.last else stable_uuid(uid) %}
+{% set ip = ip | default(user_ip(u, now)) %}
+{% set error_code = error_code | default(weighted({0: 92, 50140: 3, 50074: 2, 50126: 2.5, 53003: 0.5})) | int %}
+{% set app_id = app_id | default(choice(['d3590ed6-52b3-4102-aeff-aad2292ab01c', '1fec8e78-bce4-4aaf-ab1b-5451cc387264', '4765445b-32c6-49b0-83e6-1d93765276ca', '00000003-0000-0ff1-ce00-000000000000', '5d661950-3475-41cd-a2c3-d671a3162bc1'])) %}
+{% set user_agent = user_agent | default('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0') %}
+{% set errors = {50126: 'InvalidUserNameOrPassword', 50074: 'UserStrongAuthClientAuthNRequiredInterrupt', 50140: 'KmsiInterrupt', 500121: 'UserStrongAuthClientAuthNError', 50053: 'IdsLocked', 53003: 'BlockedByConditionalAccess', 50034: 'UserAccountNotFound', 50057: 'UserDisabled'} %}
+{% set ok = error_code == 0 %}
+{% set rec = m.base(now, 'UserLoggedIn' if ok else 'UserLoginFailed', 15, 'AzureActiveDirectory', uid, oid, result_status='Success' if ok else 'Failed') | from_json %}
+{% set _ = rec.update({"ClientIP": ip, "ObjectId": "00000003-0000-0000-c000-000000000000", "AzureActiveDirectoryEventType": 1,
+   "ExtendedProperties": [{"Name": "ResultStatusDetail", "Value": "Redirect" if ok and chance(0.5) else "Success" if ok else "Interrupt" if error_code in [50074, 50140] else "UserError"},
+                          {"Name": "UserAgent", "Value": user_agent}, {"Name": "RequestType", "Value": choice(['OAuth2:Authorize', 'Login:login', 'Login:resume', 'SAS:ProcessAuth']) if ok else 'Login:login'}],
+   "ModifiedProperties": [], "Actor": [{"ID": oid, "Type": 0}, {"ID": uid, "Type": 5}], "ActorContextId": cloud.tenant_id, "ActorIpAddress": ip,
+   "InterSystemsId": uuid(), "IntraSystemId": uuid(), "SupportTicketId": "", "Target": [{"ID": "00000003-0000-0000-c000-000000000000", "Type": 0}],
+   "TargetContextId": cloud.tenant_id, "ApplicationId": app_id,
+   "DeviceProperties": [{"Name": "OS", "Value": "Windows10"}, {"Name": "BrowserType", "Value": "Edge"}, {"Name": "IsCompliant", "Value": "True" if ip in inv.egress_ips else choice(['True', 'False'])}, {"Name": "SessionId", "Value": uuid()}],
+   "ErrorNumber": error_code | string, "LogonError": errors.get(error_code)}) %}
+{% set meta_host = cloud.tenant_domain %}
+{{ rec | prune('LogonError') | json }}

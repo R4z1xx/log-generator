@@ -1,0 +1,103 @@
+name: ssh_bruteforce_success
+description: Internet SSH brute force on the bastion, then a successful login, sudo root shell, a backdoor account with sudo rights (auth.log + auditd)
+mitre: [T1046, T1110.001, T1078, T1548.003, T1136.001, T1098]
+severity: high
+weight: 3
+entities:
+  attacker_ip: "{{ ext_ip() }}"
+  bastion: "{{ (inv.hosts_where(role='linux_server') | selectattr('public_ip') | list)[0] }}"
+  victim_user: "{{ pick_user() }}"
+  backdoor: "{{ choice(['sysupdate', 'svc_monitor', 'backup1', 'nagios2']) }}"
+steps:
+  - name: recon - SYN scan of the public range (IDS sees it)
+    pcap:
+      - {kind: syn_scan, src: "{{ attacker_ip }}", dst: "{{ bastion.ip }}", ports: "20-25", open_ports: [22]}
+      - {kind: syn_scan, src: "{{ attacker_ip }}", dst: "{{ bastion.ip }}", ports: [80, 443, 3389, 8080, 8443]}
+  - source: fortigate
+    template: traffic_inbound_deny
+    count: {min: 10, max: 20}
+    every: 0.2
+    vars: {src_ip: "{{ attacker_ip }}", dst_ip: "{{ bastion.public_ip }}"}
+  - sleep: {min: 5, max: 20}
+  - name: brute force (allowed by the DNAT policy)
+    parallel:
+      - source: fortigate
+        template: traffic_inbound_deny
+        count: 20
+        every: {min: 1, max: 3}
+        vars: {src_ip: "{{ attacker_ip }}", dst_ip: "{{ bastion.public_ip }}", dst_port: 22, action: close, policyid: 31, policyname: WAN-SSH-Bastion, tranip: "{{ bastion.ip }}", dstintf: "{{ fw.interfaces.srv }}", dstintfrole: lan}
+      - source: linux_auth
+        template: ssh_failed_password
+        count: {min: 40, max: 80}
+        every: {min: 0.5, max: 1.5}
+        vars: {host: "{{ bastion }}", src_ip: "{{ attacker_ip }}", user: "{{ choice(['root', 'admin', 'ubuntu', 'test', 'oracle', victim_user.sam]) }}"}
+      - source: linux_auditd
+        template: ssh_noise
+        count: {min: 40, max: 80}
+        every: {min: 0.5, max: 1.5}
+        vars: {host: "{{ bastion }}", src_ip: "{{ attacker_ip }}", user: "{{ choice(['root', 'admin', 'ubuntu', 'test', 'oracle', victim_user.sam]) }}"}
+  - source: fortigate
+    template: ips_attack
+    vars: {src_ip: "{{ attacker_ip }}", dst_ip: "{{ bastion.ip }}", dst_port: 22, attack: SSH.Connection.Brute.Force, attackid: 16297, severity: medium, action: detected, service: SSH, url: "", hostname: "{{ bastion.ip }}", direction: incoming, dstintf: "{{ fw.interfaces.srv }}", dstintfrole: lan}
+  - parallel:
+      - source: linux_auth
+        template: ssh_failed_password
+        count: 4
+        every: 2
+        vars: {host: "{{ bastion }}", src_ip: "{{ attacker_ip }}", user: "{{ victim_user.sam }}", invalid: false}
+      - source: linux_auditd
+        template: ssh_noise
+        count: 4
+        every: 2
+        vars: {host: "{{ bastion }}", src_ip: "{{ attacker_ip }}", user: "{{ victim_user.sam }}", valid: true}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", src_ip: "{{ attacker_ip }}", action: login, method: password}
+  - source: linux_auth
+    template: ssh_accepted_password
+    vars: {host: "{{ bastion }}", src_ip: "{{ attacker_ip }}", user: "{{ victim_user }}"}
+  - sleep: {min: 20, max: 60}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: command, argv: [id]}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: command, argv: [cat, /etc/passwd]}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: sudo, argv: [/usr/bin/id]}
+  - source: linux_auth
+    template: sudo_command
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", command: /usr/bin/id}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: sudo_open, argv: [/bin/bash]}
+  - source: linux_auth
+    template: sudo_command
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", command: /bin/bash}
+  - sleep: {min: 5, max: 15}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: root, argv: [useradd, -m, -s, /bin/bash, "{{ backdoor }}"]}
+  - source: linux_auth
+    template: useradd
+    vars: {host: "{{ bastion }}", new_user: "{{ backdoor }}", by: "{{ victim_user }}"}
+  - sleep: {min: 3, max: 10}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: root, argv: [usermod, -aG, sudo, "{{ backdoor }}"]}
+  - source: linux_auth
+    template: usermod_sudo
+    vars: {host: "{{ bastion }}", member: "{{ backdoor }}"}
+  - sleep: {min: 3, max: 10}
+  - name: passwordless sudo drop-in (hits the sudoers watch, key=scope)
+    source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: root, argv: [tee, "/etc/sudoers.d/{{ backdoor }}"], watch: ["/etc/sudoers.d/{{ backdoor }}", scope]}
+  - sleep: {min: 5, max: 20}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: sudo_close}
+  - source: linux_auditd
+    template: admin_session
+    vars: {host: "{{ bastion }}", user: "{{ victim_user }}", action: logout}

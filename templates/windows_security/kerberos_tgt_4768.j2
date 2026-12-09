@@ -1,0 +1,8 @@
+{#- TGT request on a DC. Overridable: user, src_host, status, dc, preauth -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
+{% set status = status | default('0x0') %}
+{% set sam = user.sam if user.sam is defined else user|string %}
+{{ w.sec(now, dc.fqdn, 4768, 14339, 0, '0x8020000000000000' if status == '0x0' else '0x8010000000000000') }}<EventData>{{ w.d('TargetUserName', sam) }}{{ w.d('TargetDomainName', inv.netbios_domain) }}{{ w.d('TargetSid', user.sid if user.sid is defined and status == '0x0' else 'S-1-0-0') }}{{ w.d('ServiceName', 'krbtgt') }}{{ w.d('ServiceSid', inv.domain_sid ~ '-502') }}{{ w.d('TicketOptions', '0x40810010') }}{{ w.d('Status', status) }}{{ w.d('TicketEncryptionType', '0x12' if status == '0x0' else '0xffffffff') }}{{ w.d('PreAuthType', preauth | default('2' if status == '0x0' else '0')) }}{{ w.d('IpAddress', '::ffff:' ~ src_host.ip) }}{{ w.d('IpPort', port()) }}{{ w.d('CertIssuerName', '') }}{{ w.d('CertSerialNumber', '') }}{{ w.d('CertThumbprint', '') }}</EventData></Event>

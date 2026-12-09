@@ -1,0 +1,21 @@
+description: >-
+  Linux audit framework (auditd 3.1, Ubuntu 24.04), /var/log/audit/audit.log with the default ENRICHED log_format.
+  Syslog output is what the audisp-syslog plugin sends (args = LOG_INFO LOG_LOCAL6, ident "audispd").
+  Records follow this ruleset (/etc/audit/rules.d/loggen.rules on every Ubuntu server):
+    -a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k exec
+    -w /etc/sudoers -p wa -k scope
+    -w /etc/sudoers.d/ -p wa -k scope
+    -w /etc/ssh/sshd_config -p wa -k sshd
+  plus the user-space records PAM, sshd, sudo, cron, systemd and shadow-utils always send.
+  auditd.conf: log_format = ENRICHED, name_format = hostname (records start with node=<host>).
+syslog_format: rfc3164
+file_format: body
+facility: local6
+severity: info
+app: audispd
+rate: 0.6
+templates:
+  admin_session: 45
+  cron_job: 30
+  service: 10
+  ssh_noise: 15

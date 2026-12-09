@@ -1,0 +1,27 @@
+name: dynamic_dns_beacon
+description: Implant resolving a dynamic-DNS C2 domain repeatedly from a workstation (Sysmon 22, firewall DNS, IDS)
+mitre: [T1071.004, T1568]
+severity: medium
+weight: 2
+entities:
+  victim_user: "{{ pick_user() }}"
+  victim: "{{ victim_user.workstation }}"
+  c2: "{{ (fake.word() ~ hexid(4) ~ '.duckdns.org') | lower }}"
+  c2_ip: "{{ ext_ip() }}"
+  dns: "{{ (inv.hosts_where(role='domain_controller'))[0] }}"
+  image: "{{ winpath('C:', 'Users', victim_user.sam, 'AppData', 'Roaming', 'Microsoft', 'svchost.exe') }}"
+steps:
+  - pcap:
+      - {kind: dns, src: "{{ victim.ip }}", server: "{{ dns.ip }}", qname: "{{ c2 }}", answer: "{{ c2_ip }}", repeat: 3}
+      - {kind: tls, src: "{{ victim.ip }}", dst: "{{ c2_ip }}", sni: "{{ c2 }}", profile: tool, exchanges: 1, up: [300, 600], down: [200, 500], repeat: 3}
+  - parallel:
+      - source: windows_sysmon
+        template: dns_query_22
+        count: {min: 10, max: 20}
+        every: {min: 25, max: 35}
+        vars: {computer: "{{ victim }}", user: "{{ victim_user }}", image: "{{ image }}", query: "{{ c2 }}", results: "{{ '::ffff:' ~ c2_ip ~ ';' }}"}
+      - source: fortigate
+        template: dns_query
+        count: {min: 10, max: 20}
+        every: {min: 25, max: 35}
+        vars: {src_host: "{{ victim }}", qname: "{{ c2 }}", ipaddr: "{{ c2_ip }}", catdesc: Dynamic DNS, cat: 89}

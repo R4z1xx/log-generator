@@ -1,0 +1,66 @@
+{#- Cloud Audit Logs entry. Baseline picks a human (office hours) or service-account call.
+    Overridable: project, kind ('user'|'sa'), principal, sa_key, service, method, permission, permission_type,
+    resource_type, resource_labels, resource_name, request, response, status, caller_ip, user_agent, location,
+    service_data, metadata, log ('activity'|'data_access'), severity -#}
+{% import '_lib/gcp.j2' as g with context %}
+{% set project = project | default(choice(cloud.gcp_projects)) %}
+{% set kind = kind | default('user' if office_hours(now) and chance(0.4) else 'sa') %}
+{% if kind == 'user' %}
+  {% set who = cloud_user('gcp') %}
+  {% set principal = principal | default(upn(who)) %}
+  {% set caller_ip = caller_ip | default(user_ip(who, now)) %}
+{% else %}
+  {% set principal = principal | default(choice(project.service_accounts)) %}
+  {% set caller_ip = caller_ip | default('20.' ~ randint(26, 29) ~ '.' ~ randint(0, 255) ~ '.' ~ randint(1, 254) if principal.startswith('ci-deployer') else '10.' ~ (132 if project.region == 'europe-west1' else 200) ~ '.0.' ~ randint(2, 60)) %}
+{% endif %}
+{% set inst = choice(project.instances) %}{% set bucket = choice(project.buckets) %}
+{% set obj = choice(['exports/' ~ now.strftime('%Y%m%d') ~ '/part-' ~ '%05d' | format(randint(0, 300)) ~ '.parquet', 'tfstate/default.tfstate', 'reports/' ~ hexid(8) ~ '.csv', 'raw/events-' ~ now.strftime('%Y%m%d%H') ~ '.json.gz']) %}
+{% set P = 'projects/' ~ project.id %}
+{% set lab_inst = {"instance_id": inst.id, "project_id": project.id, "zone": inst.zone} %}
+{% set lab_bucket = {"bucket_name": bucket, "location": project.region, "project_id": project.id} %}
+{% set lab_proj = {"project_id": project.id} %}
+{% if method is not defined %}
+  {% if kind == 'user' %}
+    {% set calls = [
+      ('compute.googleapis.com', 'v1.compute.instances.list', 'compute.instances.list', 'ADMIN_READ', 'gce_instance', {"instance_id": "", "project_id": project.id, "zone": inst.zone}, P ~ '/zones/' ~ inst.zone ~ '/instances', {"@type": "type.googleapis.com/compute.instances.list"}, none, 'compute.instances.list', 20),
+      ('compute.googleapis.com', 'v1.compute.instances.get', 'compute.instances.get', 'ADMIN_READ', 'gce_instance', lab_inst, P ~ '/zones/' ~ inst.zone ~ '/instances/' ~ inst.name, {"@type": "type.googleapis.com/compute.instances.get"}, none, 'compute.instances.describe', 8),
+      ('compute.googleapis.com', 'v1.compute.instances.stop', 'compute.instances.stop', 'ADMIN_WRITE', 'gce_instance', lab_inst, P ~ '/zones/' ~ inst.zone ~ '/instances/' ~ inst.name, {"@type": "type.googleapis.com/compute.instances.stop"}, {"@type": "type.googleapis.com/operation", "id": stable(uuid(), 19, '0123456789'), "name": "operation-" ~ (now | epoch_ms | replace('.', '')) ~ "-" ~ hexid(13), "operationType": "stop", "status": "RUNNING", "progress": "0"}, 'compute.instances.stop', 1),
+      ('compute.googleapis.com', 'v1.compute.instances.start', 'compute.instances.start', 'ADMIN_WRITE', 'gce_instance', lab_inst, P ~ '/zones/' ~ inst.zone ~ '/instances/' ~ inst.name, {"@type": "type.googleapis.com/compute.instances.start"}, {"@type": "type.googleapis.com/operation", "id": stable(uuid(), 19, '0123456789'), "name": "operation-" ~ (now | epoch_ms | replace('.', '')) ~ "-" ~ hexid(13), "operationType": "start", "status": "RUNNING", "progress": "0"}, 'compute.instances.start', 1),
+      ('storage.googleapis.com', 'storage.buckets.list', 'storage.buckets.list', 'ADMIN_READ', 'gcs_bucket', {"bucket_name": "", "location": "global", "project_id": project.id}, P, none, none, 'storage.buckets.list', 10),
+      ('storage.googleapis.com', 'storage.objects.get', 'storage.objects.get', 'DATA_READ', 'gcs_bucket', lab_bucket, 'projects/_/buckets/' ~ bucket ~ '/objects/' ~ obj, none, none, 'storage.cp', 8),
+      ('cloudresourcemanager.googleapis.com', 'GetIamPolicy', 'resourcemanager.projects.getIamPolicy', 'ADMIN_READ', 'project', lab_proj, P, {"@type": "type.googleapis.com/google.iam.v1.GetIamPolicyRequest", "resource": P}, none, 'projects.get-iam-policy', 5),
+      ('iam.googleapis.com', 'google.iam.admin.v1.ListServiceAccounts', 'iam.serviceAccounts.list', 'ADMIN_READ', 'service_account', {"email_id": "", "project_id": project.id, "unique_id": ""}, P, {"@type": "type.googleapis.com/google.iam.admin.v1.ListServiceAccountsRequest", "name": P}, none, 'iam.service-accounts.list', 4),
+      ('container.googleapis.com', 'google.container.v1.ClusterManager.GetCluster', 'container.clusters.get', 'ADMIN_READ', 'gke_cluster', {"cluster_name": project.id.split('-')[1] ~ "-gke", "location": project.region, "project_id": project.id}, P ~ '/locations/' ~ project.region ~ '/clusters/' ~ project.id.split('-')[1] ~ '-gke', {"@type": "type.googleapis.com/google.container.v1.GetClusterRequest"}, none, 'container.clusters.get-credentials', 6),
+      ('bigquery.googleapis.com', 'google.cloud.bigquery.v2.JobService.InsertJob', 'bigquery.jobs.create', 'DATA_READ', 'bigquery_project', {"location": "EU", "project_id": project.id}, P ~ '/jobs/bquxjob_' ~ hexid(8) ~ '_' ~ hexid(15), none, none, 'bq.query', 8),
+      ('logging.googleapis.com', 'google.logging.v2.LoggingServiceV2.ListLogEntries', 'logging.logEntries.list', 'DATA_READ', 'project', lab_proj, P, {"@type": "type.googleapis.com/google.logging.v2.ListLogEntriesRequest", "resourceNames": [P], "pageSize": 50}, none, 'logging.read', 6),
+    ] %}
+  {% else %}
+    {% set calls = [
+      ('storage.googleapis.com', 'storage.objects.get', 'storage.objects.get', 'DATA_READ', 'gcs_bucket', lab_bucket, 'projects/_/buckets/' ~ bucket ~ '/objects/' ~ obj, none, none, '', 25),
+      ('storage.googleapis.com', 'storage.objects.create', 'storage.objects.create', 'DATA_WRITE', 'gcs_bucket', lab_bucket, 'projects/_/buckets/' ~ bucket ~ '/objects/' ~ obj, none, none, '', 15),
+      ('secretmanager.googleapis.com', 'google.cloud.secretmanager.v1.SecretManagerService.AccessSecretVersion', 'secretmanager.versions.access', 'DATA_READ', 'audited_resource', {"method": "google.cloud.secretmanager.v1.SecretManagerService.AccessSecretVersion", "project_id": project.id, "service": "secretmanager.googleapis.com"}, P ~ '/secrets/' ~ choice(['db-password', 'stripe-api-key', 'sendgrid-key']) ~ '/versions/latest', {"@type": "type.googleapis.com/google.cloud.secretmanager.v1.AccessSecretVersionRequest"}, none, '', 15),
+      ('bigquery.googleapis.com', 'google.cloud.bigquery.v2.JobService.InsertJob', 'bigquery.jobs.create', 'DATA_READ', 'bigquery_project', {"location": "EU", "project_id": project.id}, P ~ '/jobs/' ~ uuid(), none, none, '', 15),
+      ('compute.googleapis.com', 'v1.compute.instances.get', 'compute.instances.get', 'ADMIN_READ', 'gce_instance', lab_inst, P ~ '/zones/' ~ inst.zone ~ '/instances/' ~ inst.name, {"@type": "type.googleapis.com/compute.instances.get"}, none, '', 10),
+      ('run.googleapis.com', 'google.cloud.run.v1.Services.ReplaceService', 'run.services.update', 'ADMIN_WRITE', 'cloud_run_revision', {"configuration_name": "", "location": project.region, "project_id": project.id, "revision_name": "", "service_name": "api"}, 'namespaces/' ~ project.id ~ '/services/api', {"@type": "type.googleapis.com/google.cloud.run.v1.ReplaceServiceRequest", "region": project.region}, none, '', 2),
+    ] %}
+  {% endif %}
+  {% set c = wpick(calls) %}
+  {% set service, method, permission, permission_type, resource_type, resource_labels, resource_name, request, response, cmd = c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9] %}
+  {% if kind == 'sa' and c[0] == 'run.googleapis.com' %}{% set principal = project.service_accounts[2] %}{% endif %}
+{% else %}
+  {% set cmd = 'compute.instances.create' %}
+{% endif %}
+{% if user_agent is not defined %}
+  {% if kind == 'user' %}
+    {% set user_agent = g.CONSOLE_UA if chance(0.5) else g.GCLOUD_UA | replace('{cmd}', cmd or 'info') | replace('{inv}', uuid()) | replace('{os}', choice(['MACOSX', 'WINDOWS', 'LINUX'])) %}
+  {% else %}
+    {% set user_agent = (g.SA_UA[2] if principal.startswith('ci-deployer') else choice(g.SA_UA[:2] + g.SA_UA[4:])) | replace('{inv}', uuid()) %}
+  {% endif %}
+{% endif %}
+{% set location = location | default(resource_labels.get('zone') or (resource_labels.get('location') if resource_labels.get('location') not in [none, 'global'] else none)) %}
+{% set meta_host = project.id %}
+{{ g.entry(now, project, principal, kind, service, method, permission, permission_type, resource_type, resource_labels,
+           resource_name, caller_ip, user_agent, request=request | default(none), response=response | default(none),
+           status=status | default(none), location=location, service_data=service_data | default(none),
+           metadata=metadata | default(none), log=log | default(none), severity=severity | default(none),
+           sa_key=sa_key | default(none)) }}

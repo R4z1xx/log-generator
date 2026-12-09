@@ -1,0 +1,5 @@
+{#- Sysmon 13 registry value set (e.g. Run key persistence). Overridable: computer, user, image, target_object, details, process_guid -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{{ w.sysmon(now, computer.fqdn, 13, 2) }}<EventData>{{ w.d('RuleName', rule | default('technique_id=T1547.001,technique_name=Registry Run Keys / Start Folder')) }}{{ w.d('EventType', 'SetValue') }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image | default('C:\\Windows\\System32\\reg.exe')) }}{{ w.d('TargetObject', target_object | default('HKU\\' ~ user.sid ~ '\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater')) }}{{ w.d('Details', details | default('C:\\Users\\Public\\update.exe')) }}{{ w.d('User', inv.netbios_domain ~ '\\' ~ user.sam) }}</EventData></Event>

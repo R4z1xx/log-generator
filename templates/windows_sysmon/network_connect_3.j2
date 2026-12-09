@@ -1,0 +1,11 @@
+{#- Sysmon 3. Overridable: computer, user, image, dst_ip, dst_port, dst_host, protocol, process_guid -#}
+{% import '_lib/windows.j2' as w %}
+{% set apps = [('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 443), ('C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE', 443), ('C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe', 443), ('C:\\Windows\\System32\\svchost.exe', 443), ('C:\\Users\\{user}\\AppData\\Local\\Microsoft\\Teams\\current\\Teams.exe', 443), ('C:\\Windows\\System32\\svchost.exe', 80)] %}
+{% set a = choice(apps) %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set image = image | default(a[0] | replace('{user}', user.sam)) %}
+{% set dst_ip = dst_ip | default(ext_ip()) %}
+{% set dst_port = dst_port | default(a[1]) %}
+{% set system = 'svchost' in image %}
+{{ w.sysmon(now, computer.fqdn, 3) }}<EventData>{{ w.d('RuleName', rule | default('-')) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image) }}{{ w.d('User', 'NT AUTHORITY\\NETWORK SERVICE' if system else inv.netbios_domain ~ '\\' ~ user.sam) }}{{ w.d('Protocol', protocol | default('tcp')) }}{{ w.d('Initiated', 'true') }}{{ w.d('SourceIsIpv6', 'false') }}{{ w.d('SourceIp', computer.ip) }}{{ w.d('SourceHostname', computer.fqdn) }}{{ w.d('SourcePort', port()) }}{{ w.d('SourcePortName', '-') }}{{ w.d('DestinationIsIpv6', 'false') }}{{ w.d('DestinationIp', dst_ip) }}{{ w.d('DestinationHostname', dst_host | default('-')) }}{{ w.d('DestinationPort', dst_port) }}{{ w.d('DestinationPortName', {443: 'https', 80: 'http', 445: 'microsoft-ds', 53: 'domain', 3389: 'ms-wbt-server'}.get(dst_port | int, '-')) }}</EventData></Event>

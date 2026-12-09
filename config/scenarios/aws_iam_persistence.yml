@@ -1,0 +1,55 @@
+name: aws_iam_persistence
+description: Leaked CI access key used from a VPS - discovery, new IAM user with AdministratorAccess, access key and console password, then console login without MFA
+mitre: [T1078.004, T1087.004, T1580, T1136.003, T1098.001, T1098.003]
+severity: critical
+weight: 1
+tags: [cloud, aws]
+entities:
+  account: "{{ aws_account('prod') }}"
+  key_user: svc-terraform
+  attacker_ip: "{{ ext_ip(choice(['RU', 'NL', 'US', 'SG', 'RO']), hosting=true) }}"
+  ua: "{{ choice(['aws-cli/1.16.312 Python/3.8.0 Linux/5.4.0-1048-aws botocore/1.13.48', 'Boto3/1.9.201 Python/2.7.12 Linux/4.2.0-42-generic Botocore/1.12.201', 'aws-cli/2.13.1 Python/3.11.4 Linux/6.1.0-kali9-amd64 exe/x86_64.kali.2023 prompt/off']) }}"
+  new_user: "{{ choice(['aws-support-sync', 'cloudwatch-agent-svc', 'backup-admin2', 'terraform-ci-2']) }}"
+  created: "{{ clock().strftime('%b %-d, %Y, %-I:%M:%S %p') }}"
+steps:
+  - source: aws_cloudtrail
+    template: api_call
+    vars: &key {account: "{{ account }}", actor: iam_user, iam_user: "{{ key_user }}", source_ip: "{{ attacker_ip }}", user_agent: "{{ ua }}", event_source: sts.amazonaws.com, event_name: GetCallerIdentity}
+  - sleep: {min: 5, max: 20}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: ListUsers}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: ListAttachedUserPolicies, request_parameters: {userName: "{{ key_user }}"}}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: s3.amazonaws.com, event_name: ListBuckets, request_parameters: {Host: s3.amazonaws.com}}
+  - name: region sweep - instances in every region, most denied by the SCP
+    source: aws_cloudtrail
+    template: api_call
+    count: 5
+    every: {min: 0.5, max: 2}
+    vars: {<<: *key, event_source: ec2.amazonaws.com, event_name: DescribeInstances, region: "{{ ['us-east-1', 'us-west-2', 'ap-southeast-1', 'eu-west-3', 'sa-east-1'][i] }}",
+           request_parameters: {instancesSet: {}, filterSet: {}}, error_code: "{{ none if i == 3 else 'UnauthorizedOperation' }}",
+           error_message: "{{ none if i == 3 else 'You are not authorized to perform this operation. User: arn:aws:iam::' ~ account.id ~ ':user/' ~ key_user ~ ' is not authorized to perform: ec2:DescribeInstances with an explicit deny in a service control policy' }}"}
+  - sleep: {min: 30, max: 120}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: CreateUser, read_only: false, request_parameters: {userName: "{{ new_user }}"},
+           response_elements: {user: {path: /, userName: "{{ new_user }}", userId: "{{ 'AIDA' ~ stable(account.id ~ ':user:' ~ new_user, 17) }}", arn: "{{ 'arn:aws:iam::' ~ account.id ~ ':user/' ~ new_user }}", createDate: "{{ created }}"}}}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: AttachUserPolicy, read_only: false, request_parameters: {userName: "{{ new_user }}", policyArn: "arn:aws:iam::aws:policy/AdministratorAccess"}}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: CreateAccessKey, read_only: false, request_parameters: {userName: "{{ new_user }}"},
+           response_elements: {accessKey: {userName: "{{ new_user }}", accessKeyId: "{{ 'AKIA' ~ stable(account.id ~ ':key:' ~ new_user, 16) }}", status: Active, createDate: "{{ created }}"}}}
+  - source: aws_cloudtrail
+    template: api_call
+    vars: {<<: *key, event_source: iam.amazonaws.com, event_name: CreateLoginProfile, read_only: false, request_parameters: {userName: "{{ new_user }}", passwordResetRequired: false},
+           response_elements: {loginProfile: {userName: "{{ new_user }}", createDate: "{{ created }}", passwordResetRequired: false}}}
+  - sleep: {min: 60, max: 300}
+  - source: aws_cloudtrail
+    template: console_login
+    vars: {account: "{{ account }}", iam_user: "{{ new_user }}", success: true, mfa: false, source_ip: "{{ attacker_ip }}"}

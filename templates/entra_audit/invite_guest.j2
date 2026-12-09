@@ -1,0 +1,14 @@
+{#- B2B invitation from the portal (Invited Users service). Overridable: admin, email, display -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set admin = admin | default(pick_user(admin=true)) %}
+{% set first = fake.first_name() %}{% set last = fake.last_name() %}
+{% set email = email | default((first ~ '.' ~ last) | lower ~ '@' ~ choice(['gmail.com', 'outlook.com', fake.domain_name(), fake.domain_name()])) %}
+{% set display = display | default(first ~ ' ' ~ last) %}
+{% set ip = ms_ip() %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Invite external user', 'UserManagement', 'Invited Users', 'Add', aad_by_user(admin, ip),
+   [aad_target('User', uuid(), display, email | replace('@', '_') ~ '#EXT#@' ~ cloud.tenant_domain)],
+   [{"key": "oid", "value": entra_oid(admin)}, {"key": "tid", "value": cloud.tenant_id}, {"key": "ipaddr", "value": user_ip(admin, now)},
+    {"key": "wids", "value": "62e90394-69f5-4237-9190-012177145e10" if admin.admin else "95e79109-95c0-4d8e-aee3-d01accf2d47b"},
+    {"key": "InvitationId", "value": uuid()}, {"key": "invitedUserEmailAddress", "value": email}],
+   reason=none, prefix='Invited Users') }}

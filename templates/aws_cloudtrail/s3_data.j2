@@ -1,0 +1,31 @@
+{#- S3 data event (GetObject / PutObject / ListObjects). Overridable: account, region, bucket, key, event_name,
+    identity, source_ip, user_agent, bytes_out, error_code, error_message -#}
+{% import '_lib/aws.j2' as ct with context %}
+{% set account = account | default(aws_account()) %}
+{% set region = region | default(account.region) %}
+{% set bucket = bucket | default(choice(account.buckets)) %}
+{% set event_name = event_name | default(weighted({'GetObject': 60, 'PutObject': 30, 'ListObjects': 10})) %}
+{% set folder = choice(['exports', 'uploads', 'reports/' ~ now.strftime('%Y/%m'), 'backups/' ~ now.strftime('%Y-%m-%d'), 'static/img', 'invoices/' ~ now.strftime('%Y')]) %}
+{% set key = key | default(folder ~ '/' ~ choice(['data', 'report', 'invoice', 'export', 'img', 'dump']) ~ '_' ~ hexid(8) ~ choice(['.json', '.csv', '.pdf', '.parquet', '.png', '.gz'])) %}
+{% set identity = identity | default(aws_identity(account, role=choice(account.roles), now=now)) %}
+{% set source_ip = source_ip | default(aws_ip(account)) %}
+{% set user_agent = user_agent | default('[' ~ choice(ct.SDK_UA[:3]) ~ ']') %}
+{% set host = bucket ~ '.s3.' ~ region ~ '.amazonaws.com' %}
+{% if event_name == 'ListObjects' %}
+  {% set rp = {"bucketName": bucket, "Host": host, "prefix": folder ~ "/", "list-type": "2"} %}
+  {% set res = [{"accountId": account.id, "type": "AWS::S3::Bucket", "ARN": "arn:aws:s3:::" ~ bucket}] %}
+{% else %}
+  {% set rp = {"bucketName": bucket, "Host": host, "key": key, "x-id": event_name} %}
+  {% set res = [{"type": "AWS::S3::Object", "ARN": "arn:aws:s3:::" ~ bucket ~ "/" ~ key}, {"accountId": account.id, "type": "AWS::S3::Bucket", "ARN": "arn:aws:s3:::" ~ bucket}] %}
+{% endif %}
+{% set size = bytes_out | default(lognormal(10, 2, 200, 500000000)) %}
+{% set aed = {"SignatureVersion": "SigV4", "CipherSuite": "TLS_AES_128_GCM_SHA256",
+              "bytesTransferredIn": size if event_name == 'PutObject' else 0, "AuthenticationMethod": "AuthHeader",
+              "x-amz-id-2": stable(uuid(), 60, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'),
+              "bytesTransferredOut": size if event_name == 'GetObject' else 0} %}
+{% set meta_host = account.id %}
+{{ ct.record(now, account, region, identity, 's3.amazonaws.com', event_name, source_ip, user_agent,
+             request_parameters=rp, response_elements=none if event_name != 'PutObject' else {"x-amz-server-side-encryption": "AES256"},
+             error_code=error_code | default(none), error_message=error_message | default(none),
+             additional_event_data=aed, resources=res, read_only=event_name != 'PutObject',
+             management=false, category='Data', host=host) }}

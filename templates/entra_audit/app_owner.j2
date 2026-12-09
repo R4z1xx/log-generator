@@ -1,0 +1,11 @@
+{#- Owner added to an app registration (Graph PowerShell). Overridable: admin, user, app_name -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set admin = admin | default(pick_user(admin=true)) %}
+{% set user = user | default(pick_user(department='IT')) %}
+{% set sp = cloud.service_principals | selectattr('name', 'equalto', app_name | default(choice(cloud.service_principals).name)) | first %}
+{% set app_oid = stable_uuid(cloud.tenant_id ~ ':app:' ~ sp.name) %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Add owner to application', 'ApplicationManagement', 'Core Directory', 'Assign', aad_by_user(admin, user_ip(admin, now)),
+   [aad_user(user, [aad_prop('Application.ObjectID', app_oid), aad_prop('Application.DisplayName', sp.name), aad_prop('Application.AppId', sp.app_id)]),
+    aad_target('Application', app_oid)],
+   [{"key": "User-Agent", "value": "Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.22631; en-US) PowerShell/7.4.6"}]) }}

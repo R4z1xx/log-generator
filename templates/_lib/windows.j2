@@ -1,0 +1,13 @@
+{#- Windows Event XML building blocks (rendered on one line, as Splunk XmlWinEventLog / WEF do). -#}
+{% macro system(now, computer, eid, provider, guid, channel, version=0, level=0, task=0, keywords='0x8020000000000000', opcode=0, userid=None, pid=None, tid=None) -%}
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='{{ provider }}'{% if guid %} Guid='{{ guid }}'{% endif %}/><EventID>{{ eid }}</EventID><Version>{{ version }}</Version><Level>{{ level }}</Level><Task>{{ task }}</Task><Opcode>{{ opcode }}</Opcode><Keywords>{{ keywords }}</Keywords><TimeCreated SystemTime='{{ now|win_ts }}'/><EventRecordID>{{ seq('rec:' ~ channel ~ ':' ~ computer, 100000) }}</EventRecordID><Correlation/><Execution ProcessID='{{ pid or 4 }}' ThreadID='{{ tid or randint(100, 9000) }}'/><Channel>{{ channel }}</Channel><Computer>{{ computer }}</Computer>{% if userid %}<Security UserID='{{ userid }}'/>{% else %}<Security/>{% endif %}</System>
+{%- endmacro %}
+{% macro sec(now, computer, eid, task, version=0, keywords='0x8020000000000000') -%}
+{{ system(now, computer, eid, 'Microsoft-Windows-Security-Auditing', '{54849625-5478-4994-A5BA-3E3B0328C30D}', 'Security', version, 0, task, keywords, 0, None, 652, None) }}
+{%- endmacro %}
+{% macro sysmon(now, computer, eid, version=5) -%}
+{{ system(now, computer, eid, 'Microsoft-Windows-Sysmon', '{5770385F-C22A-43E0-BF4C-06F5698FFBD9}', 'Microsoft-Windows-Sysmon/Operational', version, 4, eid, '0x8000000000000000', 0, 'S-1-5-18', 3120, None) }}
+{%- endmacro %}
+{% macro d(name, value) -%}
+<Data Name='{{ name }}'>{{ value|x }}</Data>
+{%- endmacro %}

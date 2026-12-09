@@ -1,0 +1,10 @@
+description: Windows System log (Service Control Manager), one XML event per line
+windows: true
+syslog_format: body
+file_format: body
+facility: local1
+severity: info
+rate: 0.3
+templates:
+  service_state_7036: 90
+  service_installed_7045: 0   # scenario only

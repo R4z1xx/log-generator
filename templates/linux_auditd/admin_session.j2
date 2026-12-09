@@ -1,0 +1,30 @@
+{#- An admin working over SSH on an Ubuntu server. The session (ses, tty, pids) persists across calls; the first command
+    of a new session logs the SSH login. Overridable: host, user, action, argv, src_ip, method, watch ([path, key])
+    action: login | command | sudo | sudo_open (interactive root shell) | root (command in that shell) | sudo_close | logout -#}
+{% set host = host | default(pick_host(['linux_server', 'proxy', 'web_server'], os='linux_ubuntu')) %}
+{% set user = user | default(pick_user(admin=true)) %}
+{% set meta_host = host.name %}
+{% set open = (host.name, user.sam) in audit.sessions %}
+{% set action = action | default(weighted({'command': 55, 'sudo': 30, 'logout': 15 if open else 0})) %}
+{% set src_ip = src_ip | default(none) %}
+{% set watch = watch | default(none) %}
+{% if action == 'login' %}
+{{ audit.ssh_login(host, user, now, src_ip, method | default('publickey')) }}
+{% elif action == 'logout' %}
+{{ audit.ssh_logout(host, user, now) }}
+{% elif action in ['sudo', 'sudo_open'] %}
+{{ audit.sudo(host, user, now, argv | default(choice([
+    ['systemctl', 'restart', 'nginx'], ['systemctl', 'status', 'nginx'], ['apt', 'update'], ['apt', 'list', '--upgradable'],
+    ['journalctl', '-u', 'ssh', '--since', 'today'], ['tail', '-n', '200', '/var/log/syslog'], ['docker', 'ps'],
+    ['cat', '/etc/nginx/nginx.conf'], ['ss', '-tlnp'], ['ufw', 'status'], ['du', '-sh', '/var/log'], ['less', '/var/log/auth.log']])),
+    src_ip=src_ip, watch=watch, keep_open=(action == 'sudo_open')) }}
+{% elif action == 'root' %}
+{{ audit.root_command(host, user, now, argv, watch=watch) }}
+{% elif action == 'sudo_close' %}
+{{ audit.sudo_close(host, user, now) }}
+{% else %}
+{{ audit.command(host, user, now, argv | default(choice([
+    ['ls', '-la'], ['df', '-h'], ['free', '-m'], ['uptime'], ['ps', 'aux'], ['top'], ['id'], ['hostname', '-I'],
+    ['cat', '/etc/os-release'], ['systemctl', 'status', 'nginx'], ['git', 'status'], ['ip', 'a'], ['w'],
+    ['grep', '-i', 'error', '/var/log/syslog'], ['vim', 'notes.txt'], ['htop'], ['last', '-n', '20']])), src_ip=src_ip) }}
+{% endif %}

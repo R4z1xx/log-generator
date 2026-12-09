@@ -1,0 +1,8 @@
+{#- "Update user" by the Microsoft App Access Panel (My Apps / My Account) with no changed property: frequent real noise.
+    Overridable: user -#}
+{% import '_lib/entra.j2' as aad with context %}
+{% set user = user | default(cloud_user('m365')) %}
+{% set meta_host = 'entra' %}
+{{ aad.record(now, 'Update user', 'UserManagement', 'Core Directory', 'Update', aad_by_app('Microsoft App Access Panel'),
+   [aad_user(user, [aad_prop('Included Updated Properties', ''), aad_prop('TargetId.UserType', 'Member')])],
+   [{"key": "UserType", "value": "Member"}, {"key": "User-Agent", "value": "Microsoft ADO.NET Data Services"}]) }}

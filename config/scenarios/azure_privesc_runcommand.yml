@@ -1,0 +1,36 @@
+name: azure_privesc_runcommand
+description: Compromised Azure admin session from abroad - Owner granted to a backdoor service principal, Run Command on the SQL VM, storage keys listed, diagnostic settings deleted
+mitre: [T1078.004, T1098.003, T1651, T1552.001, T1562.008]
+severity: critical
+weight: 1
+tags: [cloud, azure, entra]
+entities:
+  admin: "{{ cloud_user('azure') }}"
+  attacker_ip: "{{ ext_ip(choice(inv.risky_countries + ['NL']), hosting=true) }}"
+  sub: "{{ cloud.azure_subscription('prod') }}"
+  backdoor: "{{ uuid() }}"
+  assignment: "{{ uuid() }}"
+  sql_vm: "{{ sub.vms[2] }}"
+  st: "{{ sub.storage_accounts[0] }}"
+steps:
+  - source: entra_signin
+    template: signin
+    vars: {user: "{{ admin }}", ip: "{{ attacker_ip }}", error_code: 0, app: Azure Portal, device: unmanaged, mfa: claim, risk_level: high, risk_events: [unfamiliarFeatures, newCountry]}
+  - sleep: {min: 30, max: 120}
+  - source: azure_activity
+    template: operation
+    vars: &az {subscription: "{{ sub }}", kind: user, user: "{{ admin }}", caller_ip: "{{ attacker_ip }}", role: Owner,
+               operation: Microsoft.Authorization/roleAssignments/write, resource_id: "{{ '/subscriptions/' ~ sub.id ~ '/providers/Microsoft.Authorization/roleAssignments/' ~ assignment }}",
+               request_body: {Id: "{{ assignment }}", Properties: {PrincipalId: "{{ backdoor }}", PrincipalType: ServicePrincipal, RoleDefinitionId: "{{ '/subscriptions/' ~ sub.id ~ '/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635' }}", Scope: "{{ '/subscriptions/' ~ sub.id }}", Condition: null, ConditionVersion: null}}}
+  - sleep: {min: 30, max: 180}
+  - source: azure_activity
+    template: operation
+    vars: {<<: *az, operation: Microsoft.Compute/virtualMachines/runCommand/action, resource_id: "{{ '/subscriptions/' ~ sub.id ~ '/resourceGroups/' ~ sql_vm.rg ~ '/providers/Microsoft.Compute/virtualMachines/' ~ sql_vm.name }}",
+           request_body: {commandId: RunPowerShellScript, script: ["whoami /all", "Get-LocalGroupMember Administrators", "net user /domain"]}}
+  - source: azure_activity
+    template: operation
+    vars: {<<: *az, operation: Microsoft.Storage/storageAccounts/listKeys/action, resource_id: "{{ '/subscriptions/' ~ sub.id ~ '/resourceGroups/' ~ st.rg ~ '/providers/Microsoft.Storage/storageAccounts/' ~ st.name }}", request_body: null}
+  - sleep: {min: 30, max: 120}
+  - source: azure_activity
+    template: operation
+    vars: {<<: *az, operation: Microsoft.Insights/diagnosticSettings/delete, resource_id: "{{ '/subscriptions/' ~ sub.id ~ '/providers/microsoft.insights/diagnosticSettings/send-to-siem' }}", request_body: null}

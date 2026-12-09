@@ -1,0 +1,6 @@
+{#- Sysmon 10 (e.g. LSASS access). Overridable: computer, user, source_image, target_image, access, call_trace -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set computer = computer | default(user.workstation or pick_host('workstation')) %}
+{% set meta_severity = 'warning' %}
+{{ w.sysmon(now, computer.fqdn, 10, 3) }}<EventData>{{ w.d('RuleName', rule | default('technique_id=T1003,technique_name=Credential Dumping')) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('SourceProcessGUID', process_guid | default(guid())) }}{{ w.d('SourceProcessId', process_id | default(pid())) }}{{ w.d('SourceThreadId', randint(1000, 9000)) }}{{ w.d('SourceImage', source_image | default('C:\\Windows\\System32\\rundll32.exe')) }}{{ w.d('TargetProcessGUID', guid()) }}{{ w.d('TargetProcessId', 712) }}{{ w.d('TargetImage', target_image | default('C:\\Windows\\system32\\lsass.exe')) }}{{ w.d('GrantedAccess', access | default('0x1010')) }}{{ w.d('CallTrace', call_trace | default('C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+2c13e|C:\\Windows\\System32\\comsvcs.dll+' ~ hexid(5) ~ '|UNKNOWN(' ~ hexid(16) | upper ~ ')')) }}{{ w.d('SourceUser', inv.netbios_domain ~ '\\' ~ user.sam) }}{{ w.d('TargetUser', 'NT AUTHORITY\\SYSTEM') }}</EventData></Event>

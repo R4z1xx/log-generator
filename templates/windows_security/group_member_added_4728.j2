@@ -1,0 +1,9 @@
+{#- Member added to a security-enabled global group (4728) or local/domain-local group (4732). Overridable: actor, member, group, group_rid, eid, dc -#}
+{% import '_lib/windows.j2' as w %}
+{% set actor = as_user(actor | default(pick_user(admin=true))) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set member = member | default('svc_update') %}
+{% set group = group | default('Domain Admins') %}
+{% set eid = eid | default(4728) %}
+{% set meta_severity = 'notice' %}
+{{ w.sec(now, dc.fqdn, eid, 13826 if eid == 4728 else 13826, 0) }}<EventData>{{ w.d('MemberName', 'CN=' ~ member ~ ',CN=Users,DC=' ~ inv.domain | replace('.', ',DC=')) }}{{ w.d('MemberSid', inv.domain_sid ~ '-' ~ randint(5000, 9000)) }}{{ w.d('TargetUserName', group) }}{{ w.d('TargetDomainName', inv.netbios_domain if eid == 4728 else 'Builtin') }}{{ w.d('TargetSid', inv.domain_sid ~ '-' ~ (group_rid | default(512)) if eid == 4728 else 'S-1-5-32-544') }}{{ w.d('SubjectUserSid', actor.sid) }}{{ w.d('SubjectUserName', actor.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', logon_id()) }}{{ w.d('PrivilegeList', '-') }}</EventData></Event>

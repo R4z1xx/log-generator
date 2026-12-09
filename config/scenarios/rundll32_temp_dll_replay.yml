@@ -1,0 +1,16 @@
+name: rundll32_temp_dll_replay
+description: rundll32 executing a DLL dropped in a temp folder (real Sysmon recording) after a proxy download
+mitre: [T1218.011, T1105]
+severity: high
+weight: 1
+entities:
+  victim_user: "{{ pick_user() }}"
+  victim: "{{ victim_user.workstation }}"
+  domain: "{{ mal_domain() }}"
+steps:
+  - source: squid
+    template: access
+    vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", method: GET, url: "{{ 'http://' ~ domain ~ '/update/' ~ hexid(8) ~ '.dll' }}", status: 200, action: TCP_MISS, content_type: application/x-msdownload, bytes: "{{ randint(90000, 400000) }}"}
+  - sleep: {min: 5, max: 20}
+  - replay: rundll32_temp_dll
+    pins: {victim: "{{ victim }}", user: "{{ victim_user }}"}

@@ -1,0 +1,47 @@
+{#- Exchange Online cmdlet run by a user or admin (RecordType 1): inbox rules, auto-replies, mailbox permissions.
+    Overridable: user, ip, operation, rule (inbox-rule name), parameters (list of {Name, Value}), object_id, user_type,
+    via ('owa'|'powershell') -#}
+{% import '_lib/m365.j2' as m with context %}
+{% set user = user | default(pick_user()) %}{% set u = as_user(user) %}
+{% set ip = ip | default(user_ip(u, now)) %}
+{% if operation is not defined %}
+  {% set kind = weighted({'rule': 60, 'oof': 30, 'perm': 10}) %}
+  {% if kind == 'rule' %}
+    {% set rule = choice(['Newsletters', 'Notifications', 'Jira', 'Invoices', 'Teams digests']) %}
+    {% set operation = 'New-InboxRule' %}
+    {% set parameters = [{"Name": "AlwaysDeleteOutputs", "Value": "True"}, {"Name": "Name", "Value": rule},
+       {"Name": "From", "Value": choice(['newsletter@', 'noreply@', 'notifications@']) ~ choice(['linkedin.com', 'atlassian.net', 'github.com', 'salesforce.com'])},
+       {"Name": "MoveToFolder", "Value": rule}, {"Name": "StopProcessingRules", "Value": "True"}] %}
+  {% elif kind == 'oof' %}
+    {% set operation = 'Set-MailboxAutoReplyConfiguration' %}
+    {% set object_id = upn(u) %}
+    {% set parameters = [{"Name": "Identity", "Value": entra_oid(u)}, {"Name": "AutoReplyState", "Value": "Scheduled"},
+       {"Name": "StartTime", "Value": (now + timedelta(days=randint(1, 10))).strftime('%m/%d/%Y 00:00:00')},
+       {"Name": "EndTime", "Value": (now + timedelta(days=randint(11, 25))).strftime('%m/%d/%Y 00:00:00')},
+       {"Name": "InternalMessage", "Value": "<html><body>I am out of the office with limited access to email.</body></html>"}] %}
+  {% else %}
+    {% set u = cloud_user('azure') %}{% set ip = user_ip(u, now) %}
+    {% set target = pick_user() %}
+    {% set operation = 'Add-MailboxPermission' %}
+    {% set object_id = upn(target) %}
+    {% set user_type = 2 %}
+    {% set parameters = [{"Name": "Identity", "Value": upn(target)}, {"Name": "User", "Value": upn(pick_user())},
+       {"Name": "AccessRights", "Value": "FullAccess"}, {"Name": "InheritanceType", "Value": "All"}] %}
+  {% endif %}
+{% endif %}
+{% set via = via | default('powershell' if operation.endswith('MailboxPermission') else 'owa') %}
+{% set mbx = stable_uuid('mbx:' ~ u.sam) %}
+{#- rule identities: OWA logs the hosted-organization path of the mailbox, EXO PowerShell the mailbox GUID #}
+{% if object_id is not defined and rule is defined %}
+  {% set object_id = ('EURPR0' ~ stable(cloud.tenant_id, 1, '123456789') ~ 'A00' ~ stable(cloud.tenant_id ~ 'f', 1, '123456789') ~ '.PROD.OUTLOOK.COM/Microsoft Exchange Hosted Organizations/' ~ cloud.tenant_domain ~ '/' ~ mbx if via == 'owa' else mbx) ~ '\\' ~ rule %}
+{% endif %}
+{% set rec = m.base(now, operation, 1, 'Exchange', upn(u), cloud.puid(u.sam), result_status='True', user_type=user_type | default(0)) | from_json %}
+{% set _ = rec.update({"ClientIP": ip ~ ':' ~ port(), "ObjectId": object_id,
+   "AppAccessContext": {"AADSessionId": stable_uuid('aad:' ~ u.sam ~ now.strftime('%Y%m%d')), "IssuedAtTime": (now - timedelta(minutes=randint(2, 55))) | isoz(0, false),
+                        "UniqueTokenId": stable(uuid(), 22, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_')},
+   "AppId": "00000002-0000-0ff1-ce00-000000000000" if via == 'owa' else "fb78d390-0c51-40cd-8e17-fdbfab77341b",
+   "AppPoolName": "MSExchangeOWAAppPool" if via == 'owa' else "MSExchangeAdminApiNetCore", "ClientAppId": "", "ExternalAccess": false,
+   "OrganizationName": cloud.tenant_domain, "OriginatingServer": choice(m.EXO_SERVER) ~ randint(1000, 9999) ~ ' (15.20.8207.017)',
+   "Parameters": parameters, "RequestId": uuid(), "SessionId": stable_uuid('sess:' ~ u.sam ~ ip ~ now.strftime('%Y%m%d'))}) %}
+{% set meta_host = cloud.tenant_domain %}
+{{ rec | json }}

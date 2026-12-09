@@ -1,0 +1,12 @@
+{#- IPS signature hit. Overridable: src_ip, dst_ip, dst_port, attack, attackid, severity, action, direction, url, hostname -#}
+{% import '_lib/fortigate.j2' as fg %}
+{% set sigs = [('SQL.Injection.Bypass.Login', 15621, 'high'), ('Nikto.Web.Scanner', 12053, 'low'), ('Apache.Log4j.Error.Log.Remote.Code.Execution', 51006, 'critical'), ('MS.SMB.Server.SMB1.Trans2.Secondary.Handling.Code.Execution', 43796, 'critical'), ('SSH.Connection.Brute.Force', 16297, 'medium'), ('Cobalt.Strike.Beacon', 49000, 'critical')] %}
+{% set s = choice(sigs) %}
+{% set attack = attack | default(s[0]) %}
+{% set src_ip = src_ip | default(ext_ip()) %}
+{% set meta_severity = 'alert' %}
+{% set sev = severity | default(s[2]) %}
+{% set dst = dst_ip | default(pick_host('web_server').ip) %}
+{#- FortiOS client reputation score follows the signature severity #}
+{% set cr = {'critical': 50, 'high': 30, 'medium': 10, 'low': 5, 'info': 0}.get(sev, 10) %}
+{{ fg.header(now, '0419016384', 'utm', 'ips', 'alert', 'signature') }} severity="{{ sev }}" srcip={{ src_ip }} srccountry="{{ srccountry | default(geo(src_ip)) }}" dstip={{ dst }} dstcountry="{{ geo(dst) }}" srcintf="{{ srcintf | default(fw.interfaces.wan) }}" srcintfrole="{{ srcintfrole | default('wan') }}" dstintf="{{ dstintf | default(fw.interfaces.dmz) }}" dstintfrole="{{ dstintfrole | default('dmz') }}" sessionid={{ seq('fgt-session', 10000000) }} action="{{ action | default('dropped') }}" proto=6 service="{{ service | default('HTTPS') }}" policyid={{ policyid | default(20) }} poluuid="{{ stable_uuid('fgt-policy:' ~ (policyid | default(20))) }}" policytype="policy" attack="{{ attack }}" srcport={{ port() }} dstport={{ dst_port | default(443) }} hostname="{{ hostname | default(inv.public_domain) }}" url="{{ url | default('/') }}" direction="{{ direction | default('outgoing') }}" attackid={{ attackid | default(s[1]) }} profile="default" ref="http://www.fortinet.com/ids/VID{{ attackid | default(s[1]) }}" incidentserialno={{ randint(100000000, 999999999) }} msg="{{ msg | default('web_misc: ' ~ attack ~ ',') }}" crscore={{ cr }} craction=4096 crlevel="{{ sev }}"

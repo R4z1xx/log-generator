@@ -1,0 +1,22 @@
+name: vpn_impossible_travel
+description: Same user connects to the SSL-VPN from home then from a far-away country minutes later, after failed attempts
+mitre: [T1078, T1133]
+severity: medium
+weight: 2
+entities:
+  victim_user: "{{ pick_user() }}"
+  usual_ip: "{{ home_ip(victim_user) }}"
+  bad_ip: "{{ ext_ip(choice(['RU', 'CN', 'NG', 'BR', 'VN']), hosting=true) }}"
+steps:
+  - source: fortigate
+    template: vpn_tunnel_up
+    vars: {user: "{{ victim_user }}", remip: "{{ usual_ip }}"}
+  - sleep: {min: 60, max: 240}
+  - source: fortigate
+    template: vpn_login_fail
+    count: {min: 3, max: 8}
+    every: {min: 2, max: 6}
+    vars: {user: "{{ victim_user }}", remip: "{{ bad_ip }}"}
+  - source: fortigate
+    template: vpn_tunnel_up
+    vars: {user: "{{ victim_user }}", remip: "{{ bad_ip }}"}

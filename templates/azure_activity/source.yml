@@ -1,0 +1,10 @@
+description: Azure Activity Log (Administrative category), one record per line as exported by diagnostic settings to Event Hub / storage
+syslog_format: rfc5424
+file_format: body
+facility: local5
+severity: info
+app: azure-activity
+rate: 0.4
+diurnal: false            # automation runs 24/7; templates use human actors only in office hours
+templates:
+  operation: 100

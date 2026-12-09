@@ -1,0 +1,9 @@
+description: Squid proxy access.log (native format, authenticated users)
+syslog_format: rfc3164
+file_format: body
+facility: local4
+severity: info
+app: squid
+rate: 3.0
+templates:
+  access: 100

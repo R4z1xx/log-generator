@@ -1,0 +1,47 @@
+{#- Shared CloudTrail record assembly. Callers set: account, region, identity, event_source, event_name,
+    and optionally every other field. Outputs one JSON line. -#}
+{% macro record(now, account, region, identity, event_source, event_name, source_ip, user_agent,
+                request_parameters=none, response_elements=none, error_code=none, error_message=none,
+                additional_event_data=none, resources=none, read_only=true, event_type='AwsApiCall',
+                management=true, category='Management', shared_event_id=none, console=false, tls=true,
+                host=none, vpc_endpoint=none, request_id=true) -%}
+{% set rec = {
+  "eventVersion": "1.11",
+  "userIdentity": identity,
+  "eventTime": now | isoz,
+  "eventSource": event_source,
+  "eventName": event_name,
+  "awsRegion": region,
+  "sourceIPAddress": source_ip,
+  "userAgent": user_agent,
+  "errorCode": error_code,
+  "errorMessage": error_message,
+  "requestParameters": request_parameters,
+  "responseElements": response_elements,
+  "additionalEventData": additional_event_data,
+  "requestID": uuid() if request_id else none,
+  "eventID": uuid(),
+  "readOnly": read_only,
+  "resources": resources,
+  "eventType": event_type,
+  "managementEvent": management,
+  "recipientAccountId": account.id,
+  "sharedEventID": shared_event_id,
+  "vpcEndpointId": vpc_endpoint,
+  "eventCategory": category,
+  "tlsDetails": {"tlsVersion": "TLSv1.3", "cipherSuite": "TLS_AES_128_GCM_SHA256",
+                 "clientProvidedHostHeader": host or (event_source | replace('.amazonaws.com', '') ~ '.' ~ region ~ '.amazonaws.com')} if tls else none,
+  "sessionCredentialFromConsole": "true" if console else none,
+} %}
+{{ rec | prune('requestID', 'errorCode', 'errorMessage', 'additionalEventData', 'resources', 'sharedEventID', 'vpcEndpointId', 'tlsDetails', 'sessionCredentialFromConsole') | json }}
+{%- endmacro %}
+
+{% set CLI_UA = ['aws-cli/2.22.4 md/awscrt#0.22.0 ua/2.0 os/macos#24.1.0 md/arch#arm64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/prompt#off',
+                 'aws-cli/2.21.3 md/awscrt#0.22.0 ua/2.0 os/windows#10 md/arch#amd64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/prompt#off',
+                 'aws-cli/2.22.4 md/awscrt#0.22.0 ua/2.0 os/linux#6.8.0-49-generic md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off'] %}
+{% set CONSOLE_UA = ['AWS Internal', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
+                     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'] %}
+{% set SDK_UA = ['Boto3/1.35.60 md/Botocore#1.35.60 ua/2.0 os/linux#5.10.228-219.884.amzn2.x86_64 md/arch#x86_64 lang/python#3.12.7 md/pyimpl#CPython exec-env/AWS_Lambda_python3.12 cfg/retry-mode#legacy Botocore/1.35.60',
+                 'aws-sdk-go-v2/1.32.4 ua/2.1 os/linux lang/go#1.23.2 md/GOOS#linux md/GOARCH#amd64 api/ec2#1.187.0',
+                 'aws-sdk-java/2.29.6 Linux/5.10.228-219.884.amzn2.x86_64 OpenJDK_64-Bit_Server_VM/21.0.5+11-LTS Java/21.0.5 vendor/Amazon.com_Inc. io/sync http/Apache cfg/retry-mode/legacy',
+                 'APN/1.0 HashiCorp/1.0 Terraform/1.9.8 (+https://www.terraform.io) terraform-provider-aws/5.76.0 (+https://registry.terraform.io/providers/hashicorp/aws) aws-sdk-go-v2/1.32.4 ua/2.1 os/linux lang/go#1.23.2 md/GOOS#linux md/GOARCH#amd64'] %}

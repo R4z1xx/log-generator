@@ -1,0 +1,4 @@
+{% set host = host | default(pick_host(['linux_server', 'web_server', 'proxy'])) %}
+{% set meta_host = host.name %}{% set meta_app = 'CRON' %}{% set meta_pid = pid() %}
+pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
+pam_unix(cron:session): session closed for user root

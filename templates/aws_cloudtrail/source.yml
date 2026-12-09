@@ -1,0 +1,13 @@
+description: AWS CloudTrail records (management + S3 data events), one JSON record per line as split from the S3 "Records" array
+syslog_format: rfc5424
+file_format: body
+facility: local5
+severity: info
+app: cloudtrail
+rate: 1.5
+diurnal: false            # workloads call AWS 24/7; templates use human actors only in office hours
+templates:
+  api_call: 70
+  s3_data: 15
+  assume_role: 10
+  console_login: 5
