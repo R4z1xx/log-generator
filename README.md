@@ -1,6 +1,6 @@
 # loggen
 
-**A fake company that produces real logs, so you can build and test detections without production data.**
+**A fake company that produces real logs, so you can build and test detections without  having to build a complete lab.**
 
 loggen simulates the IT estate of a fictitious company and writes the logs it would produce, in each
 product's native format. Normal activity runs all day, and attack scenarios regularly play out across
