@@ -15,7 +15,6 @@ from conftest import ROOT
 FORTIGATE = re.compile(r'^date=\d{4}-\d{2}-\d{2} time=\d{2}:\d{2}:\d{2} devname="[^"]+" devid="[^"]+" eventtime=\d+ '
                        r'tz="[+-]\d{4}" logid="\d{10}" type="(traffic|utm|event)" subtype="\w+"')
 AUTH_LINE = re.compile(r"^[A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \S+ [\w-]+(\[\d+\])?: \S")
-SQUID = re.compile(r"^\d{10}\.\d{3} +\d+ \d+\.\d+\.\d+\.\d+ [A-Z_]+/\d{3} \d+ [A-Z]+ \S+ \S+ [A-Z_]+/\S+ \S+$")
 NGINX = re.compile(r'^\S+ - \S+ \[\d{2}/[A-Z][a-z]{2}/\d{4}:\d{2}:\d{2}:\d{2} [+-]\d{4}\] "[A-Z]+ \S+ HTTP/[\d.]+" '
                    r'\d{3} \d+ "[^"]*" "[^"]*"$')
 KV = re.compile(r'(\w+)=("[^"]*"|\S+)')
@@ -26,7 +25,7 @@ def all_templates(app, source):
     return sorted(p.stem for p in spec.dir.glob("*.j2"))
 
 
-@pytest.mark.parametrize("source", ["fortigate", "linux_auth", "linux_auditd", "squid", "nginx", "windows_security",
+@pytest.mark.parametrize("source", ["fortigate", "linux_auth", "linux_auditd", "nginx", "windows_security",
                                     "windows_sysmon", "windows_powershell", "windows_system", "aws_cloudtrail",
                                     "gcp_audit", "azure_activity", "entra_signin", "entra_audit", "m365_audit"])
 def test_every_template_renders(app, source):
@@ -55,10 +54,8 @@ def test_auth_log_format(app):
             assert re.match(r"^<\d+>[A-Z][a-z]{2} [ \d]\d ", fmt_rfc3164(ev))
 
 
-def test_squid_and_nginx_format(app):
+def test_nginx_format(app):
     for _ in range(50):
-        sq = app.renderer.render("squid", "access")[0].body
-        assert SQUID.match(sq), sq
         ng = app.renderer.render("nginx", "access")[0].body
         assert NGINX.match(ng), ng
 

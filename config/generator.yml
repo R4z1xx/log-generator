@@ -48,7 +48,6 @@ sources:
   fortigate:          {rate: 4.0}
   linux_auth:         {rate: 1.0}
   linux_auditd:       {rate: 0.6}      # Ubuntu servers only; one event = 2 to 60 records
-  squid:              {rate: 3.0}
   nginx:              {rate: 1.5}
   windows_security:   {rate: 3.0}
   windows_sysmon:     {rate: 3.0}
@@ -78,7 +77,6 @@ outputs:
     paths:                         # optional per-source file names (default: <source>.log)
       linux_auth: linux/auth.log
       linux_auditd: linux/audit.log
-      squid: squid/access.log
       nginx: nginx/access.log
       fortigate: fortigate/fortigate.log
       windows_security: windows/security.xml.log
@@ -109,10 +107,6 @@ outputs:
     <<: *syslog
     port: ${SYSLOG_PORT_AUDITD:-5524}
     sources: [linux_auditd]                    # what audisp-syslog sends (local6, ident audispd)
-  - name: syslog-proxy
-    <<: *syslog
-    port: ${SYSLOG_PORT_PROXY:-5516}
-    sources: [squid]
   - name: syslog-web
     <<: *syslog
     port: ${SYSLOG_PORT_WEB:-5517}

@@ -16,9 +16,6 @@ entities:
   ps_pid: "{{ pid() }}"
   dns: "{{ (inv.hosts_where(role='domain_controller'))[0] }}"
 steps:
-  - source: squid
-    template: access
-    vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", method: GET, url: "{{ 'http://' ~ mal_domain ~ '/share/' ~ doc }}", status: 200, action: TCP_MISS, bytes: "{{ randint(60000, 180000) }}", content_type: application/vnd.ms-word.document.macroEnabled.12, dst_ip: "{{ c2_ip }}"}
   - source: fortigate
     template: traffic_forward
     vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", dst_ip: "{{ c2_ip }}", dst_port: 80, service: HTTP, app: HTTP.BROWSER_Chrome, rcvdbyte: "{{ randint(60000, 180000) }}"}
@@ -49,9 +46,9 @@ steps:
   - source: windows_sysmon
     template: network_connect_3
     vars: {computer: "{{ victim }}", user: "{{ victim_user }}", image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', dst_ip: "{{ c2_ip }}", dst_port: 80, dst_host: "{{ mal_domain }}", process_guid: "{{ ps_guid }}", process_id: "{{ ps_pid }}"}
-  - source: squid
-    template: access
-    vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", method: GET, url: "{{ stager_url }}", status: 200, action: TCP_MISS, bytes: "{{ randint(3000, 9000) }}", content_type: text/plain, dst_ip: "{{ c2_ip }}"}
+  - source: fortigate
+    template: traffic_forward
+    vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", dst_ip: "{{ c2_ip }}", dst_port: 80, service: HTTP, app: HTTP.BROWSER, rcvdbyte: "{{ randint(3000, 9000) }}"}
   - source: windows_sysmon
     template: file_create_11
     vars: {computer: "{{ victim }}", user: "{{ victim_user }}", image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', target: 'C:\Users\Public\Libraries\OneDriveUpdater.exe', process_guid: "{{ ps_guid }}", process_id: "{{ ps_pid }}"}
@@ -62,11 +59,6 @@ steps:
       - {kind: tls, src: "{{ victim.ip }}", dst: "{{ c2_ip }}", sni: "{{ mal_domain }}", profile: tool, exchanges: 1, up: [700, 1200], down: [400, 900], repeat: 8}
   - name: HTTPS beaconing every ~60s
     parallel:
-      - source: squid
-        template: access
-        count: {min: 8, max: 15}
-        every: {min: 50, max: 70}
-        vars: {src_host: "{{ victim }}", user: "{{ victim_user }}", method: CONNECT, url: "{{ mal_domain ~ ':443' }}", status: 200, action: TCP_TUNNEL, bytes: "{{ randint(900, 1600) }}", dst_ip: "{{ c2_ip }}"}
       - source: fortigate
         template: traffic_forward
         count: {min: 8, max: 15}

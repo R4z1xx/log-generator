@@ -19,7 +19,7 @@ flowchart LR
 
 ## What you get
 
-* **16 log sources in their real formats:** FortiGate, Linux auth.log and auditd, Squid, Nginx,
+* **15 log sources in their real formats:** FortiGate, Linux auth.log and auditd, Nginx,
   Windows Security / Sysmon / PowerShell / System (Event XML), AWS CloudTrail, GCP Cloud Audit Logs,
   Azure Activity, Entra ID sign-in and audit logs, Microsoft 365 audit, and Suricata alerts from
   generated network traffic.

@@ -41,8 +41,7 @@ def test_phishing_story_is_consistent_across_sources(app, fast_sleep, tmp_path):
     by_src = {}
     for e in events:
         by_src.setdefault(e.source, []).append(e.body)
-    assert {"squid", "fortigate", "windows_sysmon", "windows_security", "windows_powershell"} <= set(by_src)
-    assert all(victim_ip in b for b in by_src["squid"])
+    assert {"fortigate", "windows_sysmon", "windows_security", "windows_powershell"} <= set(by_src)
     assert all(f"srcip={victim_ip} " in b for b in by_src["fortigate"])
     assert all(victim in b for b in by_src["windows_sysmon"])
     assert any(domain in b for b in by_src["windows_sysmon"])

@@ -20,7 +20,6 @@ are in time order, a few seconds to a minute apart.
 | [`fortigate`](fortigate) | FortiGate firewall (FortiOS 7.x) | `fortigate.log`, `syslog.log` |
 | [`linux_auth`](linux_auth) | Ubuntu 24.04 `/var/log/auth.log` | `auth.log`, `syslog.log` |
 | [`linux_auditd`](linux_auditd) | Ubuntu 24.04 auditd (`/var/log/audit/audit.log`) | `audit.log`, `syslog.log` |
-| [`squid`](squid) | Squid proxy access log | `access.log`, `syslog.log` |
 | [`nginx`](nginx) | Nginx access log (public website) | `access.log`, `syslog.log` |
 | [`windows_security`](windows_security) | Windows Security channel | `security.xml.log`, `security.json.log` |
 | [`windows_sysmon`](windows_sysmon) | Sysmon | `sysmon.xml.log`, `sysmon.json.log` |

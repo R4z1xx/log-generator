@@ -66,11 +66,11 @@ services:
     build: {context: ., target: runtime}
     restart: unless-stopped
     command: ["sink", "--dir", "/sink",
-              "--listen", "tcp:5514", "--listen", "tcp:5515", "--listen", "tcp:5516",
+              "--listen", "tcp:5514", "--listen", "tcp:5515",
               "--listen", "tcp:5517", "--listen", "tcp:5518", "--listen", "tcp:5519",
               "--listen", "tcp:5520", "--listen", "tcp:5521", "--listen", "tcp:5522", "--listen", "tcp:5523",
               "--listen", "tcp:5524", "--listen", "tcp:5525",
-              "--listen", "udp:5514", "--listen", "udp:5515", "--listen", "udp:5516",
+              "--listen", "udp:5514", "--listen", "udp:5515",
               "--listen", "udp:5517", "--listen", "udp:5518"]
     depends_on:
       init: {condition: service_completed_successfully}
