@@ -69,7 +69,7 @@ autogen:
 
 service_accounts: [svc_backup, svc_sql, svc_veeam, svc_scanner]
 
-# Countries VPN users legitimately connect from (ISO-3166 alpha-2) and ones that look suspicious
+# Countries attacker infrastructure is placed in by scenarios (ISO-3166 alpha-2)
 risky_countries: [RU, CN, KP, IR, NG, BR]
 
 # Domains users browse (baseline web/DNS/proxy traffic)

@@ -31,7 +31,6 @@ services:
       target: runtime
     image: loggen:${LOGGEN_VERSION:-latest}
     restart: unless-stopped
-    command: ["run"]
     env_file:
       - path: .env
         required: false

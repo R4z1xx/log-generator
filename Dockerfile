@@ -18,7 +18,7 @@ COPY tests ./tests
 COPY config ./config
 COPY templates ./templates
 RUN LOGGEN_CACHE=/tmp/cache LOGGEN_STATE=/tmp/state LOGGEN_PCAP_DIR=/tmp/pcap LOGGEN_OUTPUT_DIR=/tmp/out \
-    LOGGEN_TEMPLATES=/app/templates loggen -c config/generator.yml validate && pytest -q
+    loggen -c config/generator.yml validate && pytest -q
 
 # ---- runtime
 FROM base AS runtime
@@ -28,7 +28,6 @@ RUN groupadd --system --gid 10001 loggen && useradd --system --uid 10001 --gid l
  && mkdir -p /data/cache /data/state /data/pcap /var/log/loggen /sink && chown -R loggen:loggen /data /var/log/loggen /sink
 COPY --chown=loggen:loggen config ./config
 COPY --chown=loggen:loggen templates ./templates
-ENV LOGGEN_CONFIG=/app/config/generator.yml LOGGEN_TEMPLATES=/app/templates
 USER loggen
 VOLUME ["/data", "/var/log/loggen"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["loggen", "health"]
