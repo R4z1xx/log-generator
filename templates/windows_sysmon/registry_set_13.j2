@@ -1,0 +1,63 @@
+{#- Sysmon 13 SetValue, benign baseline. Only key families that sysmon-modular's registry rules log (service
+    Start/ImagePath, Run keys, NetworkList profiles, Explorer RecentDocs, TaskCache\Tree), with that config's rule names.
+    Run-key persistence in scenarios uses registry_value_13.
+    Overridable: kind (service|run_key|network|recentdocs|task), computer, user, image, target_object, details, rule,
+    process_guid, process_id -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{#- per workstation at peak: ~5 RecentDocs writes/h; Run-key rewrites, service start types and task re-registrations
+    a few per day (these carry T1547.001 / T1053 rule names, so they stay rare like on real hosts) -#}
+{% set kind = kind | default(weighted({'recentdocs': 80, 'network': 8, 'run_key': 6, 'service': 3, 'task': 3})) %}
+{% set system = 'NT AUTHORITY\\SYSTEM' %}
+{% set as_user_name = inv.netbios_domain ~ '\\' ~ user.sam %}
+{% set run_rule = 'technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder' %}
+{% if kind == 'service' %}
+  {#- services.exe applies ChangeServiceConfig calls: updaters toggling their start type, browser updates moving
+      the elevation service to the new version folder -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set svc = choice([
+      ('edgeupdate', 2, '"C:\\Program Files (x86)\\Microsoft\\EdgeUpdate\\MicrosoftEdgeUpdate.exe" /svc'),
+      ('edgeupdatem', 3, '"C:\\Program Files (x86)\\Microsoft\\EdgeUpdate\\MicrosoftEdgeUpdate.exe" /medsvc'),
+      ('MicrosoftEdgeElevationService', 3, '"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\131.0.2903.70\\elevation_service.exe"'),
+      ('GoogleChromeElevationService', 3, '"C:\\Program Files\\Google\\Chrome\\Application\\131.0.6778.86\\elevation_service.exe"')]) %}
+  {% set start_value = chance(0.6) %}
+  {% set image = image | default('C:\\Windows\\system32\\services.exe') %}
+  {% set target = target_object | default('HKLM\\System\\CurrentControlSet\\Services\\' ~ svc[0] ~ ('\\Start' if start_value else '\\ImagePath')) %}
+  {% set value = details | default('DWORD (0x%08x)' | format(svc[1]) if start_value else svc[2]) %}
+  {% set rname, uname = '-', system %}
+{% elif kind == 'run_key' %}
+  {#- OneDrive and Edge (startup boost) rewrite their own HKCU Run value when they start -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set app = choice([
+      ('C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe', 'OneDrive', '"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background'),
+      ('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'MicrosoftEdgeAutoLaunch_' ~ stable(user.sid ~ ':edge', 32, '0123456789ABCDEF'),
+       '"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --no-startup-window --win-session-start')]) %}
+  {% set image = image | default(app[0]) %}
+  {% set target = target_object | default('HKU\\' ~ user.sid ~ '\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\' ~ app[1]) %}
+  {% set value = details | default(app[2]) %}
+  {% set rname, uname = run_rule, as_user_name %}
+{% elif kind == 'network' %}
+  {#- Network List Service (netprofm, LocalService) stamps the connected profile -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set image = image | default('C:\\Windows\\system32\\svchost.exe') %}
+  {% set target = target_object | default('HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkList\\Profiles\\{' ~ (stable_uuid(host.name ~ ':netprofile') | upper) ~ '}\\DateLastConnected') %}
+  {% set value = details | default('Binary Data') %}
+  {% set rname, uname = '-', 'NT AUTHORITY\\LOCAL SERVICE' %}
+{% elif kind == 'recentdocs' %}
+  {#- Explorer's per-user MRU when an Office document is opened -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set image = image | default('C:\\Windows\\explorer.exe') %}
+  {% set target = target_object | default('HKU\\' ~ user.sid ~ '\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RecentDocs\\' ~ choice(['.docx', '.xlsx']) ~ '\\' ~ (choice(['MRUListEx', randint(0, 19)]) | string)) %}
+  {% set value = details | default('Binary Data') %}
+  {% set rname, uname = '-', as_user_name %}
+{% else %}
+  {#- Task Scheduler (svchost, SYSTEM) re-registering an updater task -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set task = choice(['MicrosoftEdgeUpdateTaskMachineCore', 'MicrosoftEdgeUpdateTaskMachineUA', 'GoogleUpdateTaskMachineCore', 'GoogleUpdateTaskMachineUA']) %}
+  {% set field = choice([('Id', '{' ~ (stable_uuid(host.name ~ ':task:' ~ task) | upper) ~ '}'), ('Index', 'DWORD (0x00000003)'), ('SD', 'Binary Data')]) %}
+  {% set image = image | default('C:\\Windows\\system32\\svchost.exe') %}
+  {% set target = target_object | default('HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\' ~ task ~ '\\' ~ field[0]) %}
+  {% set value = details | default(field[1]) %}
+  {% set rname, uname = 'technique_id=T1053,technique_name=Scheduled Task/Job', system %}
+{% endif %}
+{{ w.sysmon(now, host.fqdn, 13, 2) }}<EventData>{{ w.d('RuleName', rule | default(rname)) }}{{ w.d('EventType', 'SetValue') }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image) }}{{ w.d('TargetObject', target) }}{{ w.d('Details', value) }}{{ w.d('User', uname) }}</EventData></Event>

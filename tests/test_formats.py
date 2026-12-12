@@ -115,3 +115,33 @@ def test_samples_command_writes_every_source(tmp_path):
     assert (tmp_path / "linux_auditd" / "audit.log").read_text().startswith("node=")
     assert (tmp_path / "windows_security" / "security.json.log").exists()
     assert (tmp_path / "aws_cloudtrail" / "examples.pretty.json").exists()
+
+
+def test_sysmon_registry_events_match_real_layout(app):
+    """Field order, Version/Task and EventType as in real Sysmon 15 XML (splunk/attack_data, OTRF): EID 12 has no
+    Details; the baseline has no CreateKey (sysmon-modular and SwiftOnSecurity exclude it)."""
+    ns = "{http://schemas.microsoft.com/win/2004/08/events/event}"
+    spec = app.renderer.sources["windows_sysmon"]
+    assert spec.weights.get("registry_set_13") and spec.weights.get("registry_object_12")
+    seen = set()
+    for tpl, eid, order in (("registry_set_13", 13, ["RuleName", "EventType", "UtcTime", "ProcessGuid", "ProcessId",
+                                                     "Image", "TargetObject", "Details", "User"]),
+                            ("registry_object_12", 12, ["RuleName", "EventType", "UtcTime", "ProcessGuid", "ProcessId",
+                                                        "Image", "TargetObject", "User"])):
+        kinds = ["recentdocs", "network", "run_key", "service", "task"] if eid == 13 else ["task", "run_value"]
+        for i in range(60):
+            root = ET.fromstring(app.renderer.render("windows_sysmon", tpl, {"kind": kinds[i % len(kinds)]})[0].body)
+            sysm = root.find(f"{ns}System")
+            assert (sysm.find(f"{ns}EventID").text, sysm.find(f"{ns}Version").text, sysm.find(f"{ns}Task").text) == (str(eid), "2", str(eid))
+            data = {d.get("Name"): d.text for d in root.iter(f"{ns}Data")}
+            assert list(data) == order
+            assert data["EventType"] in (("SetValue",) if eid == 13 else ("DeleteKey", "DeleteValue"))
+            assert re.match(r"^HK(LM\\(SOFTWARE|System)\\|U\\S-1-5-21-[\d-]+\\Software\\)", data["TargetObject"]), data["TargetObject"]
+            assert data["User"] in ("NT AUTHORITY\\SYSTEM", "NT AUTHORITY\\LOCAL SERVICE") or re.match(r"^[A-Z0-9]+\\\w+$", data["User"])
+            if eid == 13:
+                assert re.match(r"^(DWORD \(0x[0-9a-f]{8}\)|Binary Data|\S.*)$", data["Details"])
+            seen.add(data["Image"].split("\\")[-1])
+    assert {"services.exe", "svchost.exe", "explorer.exe", "OneDrive.exe", "msedge.exe"} <= seen
+    # persistence-looking writes (T1547.001 / T1053 rule names) stay rare next to RecentDocs, like on real hosts
+    w = spec.weights
+    assert (w["registry_set_13"] + w["registry_object_12"]) / sum(w.values()) < 0.05

@@ -1,0 +1,24 @@
+{#- Sysmon 12 RegistryEvent (object create and delete). Both public configs (sysmon-modular, SwiftOnSecurity) exclude
+    EventType CreateKey as noise, so the baseline only shows DeleteKey / DeleteValue; scenarios can still pass
+    event_type: CreateKey. EID 12 has no Details field.
+    Overridable: kind (task|run_value), event_type, computer, user, image, target_object, rule, process_guid, process_id -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set kind = kind | default(weighted({'task': 9, 'run_value': 1})) %}
+{% if kind == 'task' %}
+  {#- Task Scheduler drops the old registration of an updater task before writing the new one -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set task = choice(['MicrosoftEdgeUpdateTaskMachineCore', 'MicrosoftEdgeUpdateTaskMachineUA', 'GoogleUpdateTaskMachineCore', 'GoogleUpdateTaskMachineUA']) %}
+  {% set etype = event_type | default('DeleteKey') %}
+  {% set image = image | default('C:\\Windows\\system32\\svchost.exe') %}
+  {% set target = target_object | default('HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree\\' ~ task) %}
+  {% set rname, uname = 'technique_id=T1053,technique_name=Scheduled Task/Job', 'NT AUTHORITY\\SYSTEM' %}
+{% else %}
+  {#- Edge removes its startup-boost Run value when the user turns the feature off -#}
+  {% set host = computer | default(user.workstation or pick_host('workstation')) %}
+  {% set etype = event_type | default('DeleteValue') %}
+  {% set image = image | default('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe') %}
+  {% set target = target_object | default('HKU\\' ~ user.sid ~ '\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\MicrosoftEdgeAutoLaunch_' ~ stable(user.sid ~ ':edge', 32, '0123456789ABCDEF')) %}
+  {% set rname, uname = 'technique_id=T1547.001,technique_name=Registry Run Keys / Startup Folder', inv.netbios_domain ~ '\\' ~ user.sam %}
+{% endif %}
+{{ w.sysmon(now, host.fqdn, 12, 2) }}<EventData>{{ w.d('RuleName', rule | default(rname)) }}{{ w.d('EventType', etype) }}{{ w.d('UtcTime', now|sysmon_ts) }}{{ w.d('ProcessGuid', process_guid | default(guid())) }}{{ w.d('ProcessId', process_id | default(pid())) }}{{ w.d('Image', image) }}{{ w.d('TargetObject', target) }}{{ w.d('User', uname) }}</EventData></Event>

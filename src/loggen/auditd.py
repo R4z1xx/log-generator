@@ -1,6 +1,6 @@
 """Linux audit (auditd) records as written to /var/log/audit/audit.log on Ubuntu 24.04.
 
-Format sources (verified, see SOURCES-BACKLOG.md for the rule):
+Format sources (verified against real captures, see wiki/Log-sources.md):
 * kernel records (SYSCALL/EXECVE/CWD/PATH/PROCTITLE): real captures (Elastic beats/integrations test logs,
   laurel test data, Ubuntu Server docs). Strings are hex-encoded when they contain a byte < 0x21, > 0x7e or '"'.
 * user-space records (USER_*/CRED_*/ADD_*): libaudit audit_log_acct_message() / audit_log_user_command(),
@@ -45,6 +45,9 @@ BIN = {  # where Ubuntu 24.04 (usrmerge) keeps the commands we run
     "groupadd": "/usr/sbin/groupadd", "visudo": "/usr/sbin/visudo", "sshd": "/usr/sbin/sshd",
     "cron": "/usr/sbin/cron", "ss": "/usr/bin/ss", "ufw": "/usr/sbin/ufw", "ip": "/usr/sbin/ip", "run-parts": "/usr/bin/run-parts",
 }
+# setuid-root programs on Ubuntu 24.04 (-rwsr-xr-x): their PATH record has mode=0104755
+SETUID = {"/usr/bin/sudo", "/usr/bin/su", "/usr/bin/passwd", "/usr/bin/chsh", "/usr/bin/chfn", "/usr/bin/gpasswd",
+          "/usr/bin/newgrp", "/usr/bin/mount", "/usr/bin/umount", "/usr/bin/fusermount3"}
 INTERPRETERS = {"/bin/sh": "/usr/bin/dash", "/bin/bash": "/usr/bin/bash", "/usr/bin/python3": "/usr/bin/python3.12"}
 
 
@@ -255,7 +258,7 @@ class Audit:
             paths = [self._path(h, 0, path), self._path(h, 1, interp), self._path(h, 2, LD_SO)]
         else:
             exe, comm = real(path), posixpath.basename(path)
-            paths = [self._path(h, 0, path), self._path(h, 1, LD_SO)]
+            paths = [self._path(h, 0, path, mode="0104755" if exe in SETUID else "0100755"), self._path(h, 1, LD_SO)]
         gid = 0 if uid == 0 else uid
         lines = [self._syscall(h, t, serial, (59, "execve"), len(paths), ppid, pid, auid, uid, gid, tty, ses,
                                comm, exe, key, euid=euid)]
@@ -502,3 +505,4 @@ def real(path: str) -> str:
     # ... and some commands are symlinks (dash as sh, alternatives for vim)
     return {"/usr/bin/sh": "/usr/bin/dash", "/usr/bin/python3": "/usr/bin/python3.12",
             "/usr/bin/vim": "/usr/bin/vim.basic"}.get(path, path)
+

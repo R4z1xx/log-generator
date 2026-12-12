@@ -10,3 +10,5 @@ templates:
   network_connect_3: 35
   file_create_11: 15
   dns_query_22: 20
+  registry_set_13: 3       # ~3% of Sysmon: sysmon-modular-style filtering keeps registry a steady minority
+  registry_object_12: 0.1  # task re-registrations and Run-value removals: about one per workstation per day
