@@ -1,0 +1,36 @@
+{#- Network share object checked (5145, Detailed File Share): one per file or pipe opened over SMB. Layout,
+    AccessList order and AccessReason format from real captures (Version 0). Admin shares and IPC$ carry no
+    AccessReason ('-'); SYSVOL/NETLOGON and FS01 shares list the granting ACE per right.
+    Baseline kinds: gpo (workstation account reading a GPO's gpt.ini from SYSVOL), file (users opening
+    department files on FS01), pipe (IPC$ RPC pipes on a DC: lsarpc, samr, netlogon, srvsvc, wkssvc).
+    Scenario use: share='ADMIN$', target_name='PSEXESVC.exe', mask=2; share='IPC$', target_name='svcctl'.
+    Overridable: kind, share, target_name, mask (int), ace, computer (Host), user (User), src_host, lid -#}
+{% import '_lib/windows.j2' as w %}
+{% set kind = kind | default(weighted({'file': 50, 'gpo': 35, 'pipe': 15})) %}
+{% set given_user = user is defined %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
+{% if kind == 'gpo' %}
+{% if not given_user %}{% set user = as_user(src_host.netbios ~ '$') %}{% endif %}
+{% set gpo_name = choice(['Default Domain Policy', 'Workstation Baseline', 'Browser Settings', 'Drive Mappings', 'Windows Update Rings', 'Screen Lock', 'BitLocker Policy']) %}
+{% set gpo_guid = '{31B2F340-016D-11D2-945F-00C04FB984F9}' if gpo_name == 'Default Domain Policy' else '{' ~ stable_uuid('gpo:' ~ inv.domain ~ ':' ~ gpo_name) | upper ~ '}' %}
+{% set share = share | default('SYSVOL') %}
+{% set target_name = target_name | default(inv.domain ~ '\\Policies\\' ~ gpo_guid ~ '\\gpt.ini') %}
+{% set mask = mask | default(1179785) %}
+{% set ace = ace | default('D:(A;;0x1200a9;;;WD)') %}
+{% elif kind == 'file' %}
+{% set share = share | default('Departments') %}
+{% set target_name = target_name | default(user.department ~ '\\' ~ choice(['Budget_' ~ randint(2024, 2026) ~ '.xlsx', 'Report_Q' ~ randint(1, 4) ~ '.docx', 'Planning.xlsx', 'Procedures.pdf', 'Meeting notes.docx', 'Contacts.xlsx'])) %}
+{% set mask = mask | default(1179785 if chance(0.75) else 1180063) %}
+{#- department groups: a stable SID per department #}
+{% set ace = ace | default('D:(A;;0x1301bf;;;' ~ as_user('GG-' ~ user.department).sid ~ ')') %}
+{% else %}
+{% set share = share | default('IPC$') %}
+{% set target_name = target_name | default(choice(['lsarpc', 'samr', 'netlogon', 'srvsvc', 'wkssvc'])) %}
+{% set mask = mask | default(1180063) %}
+{% set ace = ace | default(none) %}
+{% endif %}
+{% if share in ['IPC$', 'ADMIN$', 'C$'] %}{% set ace = none %}{% endif %}
+{% set computer = computer | default(pick_host(w.share_host(share))) %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
+{{ w.sec(now, computer.fqdn, 5145, 12811, 0) }}<EventData>{{ w.d('SubjectUserSid', user.sid) }}{{ w.d('SubjectUserName', user.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', lid) }}{{ w.d('ObjectType', 'File') }}{{ w.d('IpAddress', src_host.ip) }}{{ w.d('IpPort', port()) }}{{ w.d('ShareName', '\\\\*\\' ~ share) }}{{ w.d('ShareLocalPath', w.share_path(share)) }}{{ w.d('RelativeTargetName', target_name) }}{{ w.d('AccessMask', '0x%x' | format(mask)) }}{{ w.d('AccessList', w.access_list(mask)) }}{{ w.d('AccessReason', w.access_reason(mask, ace)) }}</EventData></Event>

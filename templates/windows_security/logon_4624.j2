@@ -1,4 +1,4 @@
-{#- Successful logon (+4672 when privileged). Overridable: computer(Host), user, logon_type, src_ip, src_host, auth -#}
+{#- Successful logon (+4672 when privileged). Overridable: computer(Host), user, logon_type, src_ip, src_host, auth, lid (TargetLogonId) -#}
 {% import '_lib/windows.j2' as w %}
 {% set user = as_user(user | default(pick_user())) %}
 {% set logon_type = logon_type | default(weighted({3: 60, 2: 10, 7: 15, 11: 5, 10: 3, 5: 7})) | int %}
@@ -6,7 +6,7 @@
 {% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
 {% set src_ip = src_ip | default(src_host.ip if logon_type in [3, 10] else ('127.0.0.1' if logon_type in [2, 7, 11] else '-')) %}
 {% set auth = auth | default('Kerberos' if logon_type == 3 and chance(0.8) else 'Negotiate' if logon_type != 3 else 'NTLM') %}
-{% set lid = logon_id() %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
 {% set sam = user.sam if user.sam is defined else user|string %}
 {% set usid = user.sid if user.sid is defined else inv.domain_sid ~ '-' ~ randint(1100, 9999) %}
 {#- v3 (adds RemoteCredentialGuard) only on Windows 11 / Server 2025 builds; Server 2016-2022 write v2 #}

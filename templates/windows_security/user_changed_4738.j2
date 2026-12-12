@@ -1,0 +1,36 @@
+{#- User Account Management on a DC. 4724 and 4725 are always followed by a 4738 carrying the change, 4726
+    is alone (layouts and pairing from real captures; 4738 NewUacValue holds SAM account flags: 0x10 normal,
+    0x1 disabled, 0x10000 don't require preauth).
+    Baseline kinds: reset (helpdesk password reset), disable (offboarding), delete (offboarding cleanup);
+    disable/delete target departed accounts that are not in the inventory.
+    Scenario kinds: no_preauth (%%2096, the AS-REP roasting setup), preauth (%%2064, put back),
+    spn (bare 4738 that accompanies a servicePrincipalName change).
+    Overridable: kind, dc, actor (User), target (User), lid -#}
+{% import '_lib/windows.j2' as w %}
+{% set kind = kind | default(weighted({'reset': 88, 'disable': 10, 'delete': 2})) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set actor = as_user(actor | default(pick_user(admin=true))) %}
+{% if target is not defined and kind in ['disable', 'delete'] %}
+{#- offboarding: a departed employee, never an active inventory user (they keep logging on) #}
+{% set sam = (fake.first_name()[:1] ~ fake.last_name()) | lower | replace(' ', '') | replace("'", '') %}
+{% set target = sam ~ '2' if inv.user(sam) else sam %}
+{% endif %}
+{% set target = as_user(target | default(pick_user())) %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
+{% set meta_severity = 'notice' %}
+{% set ids = w.d('TargetUserName', target.sam) ~ w.d('TargetDomainName', inv.netbios_domain) ~ w.d('TargetSid', target.sid) ~ w.d('SubjectUserSid', actor.sid) ~ w.d('SubjectUserName', actor.sam) ~ w.d('SubjectDomainName', inv.netbios_domain) ~ w.d('SubjectLogonId', lid) %}
+{% if kind == 'reset' %}
+{{ w.sec(now, dc.fqdn, 4724, 13824, 0) }}<EventData>{{ ids }}</EventData></Event>
+{{ w.user_changed_4738(now, dc, actor, target, lid, pwd_last_set=now.strftime('%-m/%-d/%Y %-I:%M:%S %p')) }}
+{% elif kind == 'disable' %}
+{{ w.sec(now, dc.fqdn, 4725, 13824, 0) }}<EventData>{{ ids }}</EventData></Event>
+{{ w.user_changed_4738(now, dc, actor, target, lid, old_uac='0x10', new_uac='0x11', uac='\n\t\t%%2080') }}
+{% elif kind == 'delete' %}
+{{ w.sec(now, dc.fqdn, 4726, 13824, 0) }}<EventData>{{ ids }}{{ w.d('PrivilegeList', '-') }}</EventData></Event>
+{% elif kind == 'no_preauth' %}
+{{ w.user_changed_4738(now, dc, actor, target, lid, old_uac='0x10', new_uac='0x10010', uac='\n\t\t%%2096') }}
+{% elif kind == 'preauth' %}
+{{ w.user_changed_4738(now, dc, actor, target, lid, old_uac='0x10010', new_uac='0x10', uac='\n\t\t%%2064') }}
+{% else %}
+{{ w.user_changed_4738(now, dc, actor, target, lid) }}
+{% endif %}

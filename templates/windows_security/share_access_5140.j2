@@ -1,0 +1,14 @@
+{#- Network share accessed (5140, File Share): logged once per SMB session and share, not per file. Layout from
+    real captures (Version 1). Baseline: workstations pulling GPOs from SYSVOL, users running the NETLOGON logon
+    script, users opening FS01's department / home / public shares, IPC$ for RPC.
+    Overridable: share (SYSVOL, NETLOGON, IPC$, ADMIN$, C$, Departments, Users$, Public), computer (Host serving
+    the share), user (User, or a machine account like 'WS01$'), src_host, lid -#}
+{% import '_lib/windows.j2' as w %}
+{% set share = share | default(weighted({'SYSVOL': 30, 'NETLOGON': 10, 'Departments': 25, 'Users$': 15, 'Public': 5, 'IPC$': 15})) %}
+{% set given_user = user is defined %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
+{% if share == 'SYSVOL' and not given_user and chance(0.7) %}{% set user = as_user(src_host.netbios ~ '$') %}{% endif %}
+{% set computer = computer | default(pick_host(w.share_host(share))) %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
+{{ w.sec(now, computer.fqdn, 5140, 12808, 1) }}<EventData>{{ w.d('SubjectUserSid', user.sid) }}{{ w.d('SubjectUserName', user.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', lid) }}{{ w.d('ObjectType', 'File') }}{{ w.d('IpAddress', src_host.ip) }}{{ w.d('IpPort', port()) }}{{ w.d('ShareName', '\\\\*\\' ~ share) }}{{ w.d('ShareLocalPath', w.share_path(share)) }}{{ w.d('AccessMask', '0x1') }}{{ w.d('AccessList', '%%4416\n\t\t\t\t') }}</EventData></Event>

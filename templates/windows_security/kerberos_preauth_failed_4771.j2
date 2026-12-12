@@ -1,0 +1,11 @@
+{#- Kerberos pre-authentication failed on a DC (4771): mostly a mistyped password (0x18), sometimes an expired
+    password (0x17) or a disabled/locked account (0x12). Layout from the real PurpleSharp Kerberos spray capture;
+    ServiceName carries the realm in upper case as Windows clients send it (PurpleSharp sends it lower case).
+    Overridable: user, src_host, status, dc -#}
+{% import '_lib/windows.j2' as w %}
+{% set user = as_user(user | default(pick_user())) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set src_host = src_host | default(user.workstation if user.workstation else pick_host('workstation')) %}
+{% set status = status | default(weighted({'0x18': 90, '0x17': 6, '0x12': 4})) %}
+{% set meta_severity = 'warning' %}
+{{ w.sec(now, dc.fqdn, 4771, 14339, 0, '0x8010000000000000') }}<EventData>{{ w.d('TargetUserName', user.sam) }}{{ w.d('TargetSid', user.sid) }}{{ w.d('ServiceName', 'krbtgt/' ~ inv.domain | upper) }}{{ w.d('TicketOptions', '0x40810010') }}{{ w.d('Status', status) }}{{ w.d('PreAuthType', '2') }}{{ w.d('IpAddress', '::ffff:' ~ src_host.ip) }}{{ w.d('IpPort', port()) }}{{ w.d('CertIssuerName', '') }}{{ w.d('CertSerialNumber', '') }}{{ w.d('CertThumbprint', '') }}</EventData></Event>

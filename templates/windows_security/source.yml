@@ -14,3 +14,11 @@ templates:
   process_4688: 12
   logon_failed_4625: 2
   explicit_creds_4648: 1
+  # AD and file share auditing (DS Access, Account Management, Detailed File Share). At the 3 events/s peak,
+  # helpdesk account changes stay well under ESCU's "more than 5 accounts in 10 minutes" thresholds.
+  ds_replication_4662: 1          # DC$ accounts replicating from each other
+  ds_change_5136: 0.02            # user attribute edits, GPO version bumps (~20 a day)
+  kerberos_preauth_failed_4771: 1.5
+  user_changed_4738: 0.005        # password resets (4724), a disable (4725) every few days, rare deletes (4726)
+  share_access_5140: 2
+  share_object_5145: 4

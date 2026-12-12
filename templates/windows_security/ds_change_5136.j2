@@ -1,0 +1,54 @@
+{#- Directory Service Changes on a DC: 5136 (attribute modified), 5137 (object created), 5141 (object deleted).
+    A value change is a delete (%%14675) of the old value then an add (%%14674) of the new one, sharing one
+    OpCorrelationID. Layout from real captures (GPO edits, SPN add/remove, DCShadow cleanup).
+    Baseline kinds (no detection-relevant attributes, no default GPOs):
+      attribute         helpdesk/HR edits of title, department, telephoneNumber, description, manager
+      gpo               versionNumber bump of a non-default GPO edited in GPMC
+    Scenario kinds: spn_add, spn_remove (servicePrincipalName on a user; needs `target`, `spn`),
+      computer_created (5137), computer_deleted (5141) (no 4741/4743 yet, so not in the baseline).
+    Overridable: kind, dc, actor (User), target (User), attribute, value, old_value, spn, computer (Host), op_id, lid -#}
+{% import '_lib/windows.j2' as w %}
+{% set kind = kind | default(weighted({'attribute': 90, 'gpo': 10})) %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set actor = as_user(actor | default(pick_user(admin=true))) %}
+{% set op_id = op_id | default(guid()) %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
+{% set head = w.d('OpCorrelationID', op_id) ~ w.d('AppCorrelationID', '-') ~ w.d('SubjectUserSid', actor.sid) ~ w.d('SubjectUserName', actor.sam) ~ w.d('SubjectDomainName', inv.netbios_domain) ~ w.d('SubjectLogonId', lid) ~ w.d('DSName', inv.domain) ~ w.d('DSType', '%%14676') %}
+{% set changes = [] %}
+{% if kind in ['attribute', 'spn_add', 'spn_remove'] %}
+{% set target = as_user(target | default(pick_user())) %}
+{% set obj_dn = w.user_dn(target) %}
+{% set obj_class = 'user' %}
+{% if kind == 'attribute' %}
+{% set attribute = attribute | default(weighted({'title': 30, 'telephoneNumber': 25, 'department': 15, 'description': 15, 'manager': 15})) %}
+{% set fresh = {'title': target.title, 'telephoneNumber': '+33 1' ~ stable('tel:' ~ target.sam, 8, '0123456789'), 'department': target.department, 'description': target.title ~ ' - ' ~ target.department, 'manager': w.user_dn(pick_user())} %}
+{% set stale = {'title': choice(['Analyst', 'Specialist', 'Associate', 'Coordinator']), 'telephoneNumber': '+33 1' ~ randint(40000000, 89999999), 'department': choice(['Sales', 'Finance', 'Operations', 'IT', 'HR']), 'description': 'Contractor', 'manager': w.user_dn(pick_user())} %}
+{% set syntax = '2.5.5.1' if attribute == 'manager' else '2.5.5.12' %}
+{% set old_value = old_value | default(stale[attribute] if chance(0.6) else none) %}
+{% if old_value %}{% set _ = changes.append((attribute, syntax, old_value, '%%14675')) %}{% endif %}
+{% set _ = changes.append((attribute, syntax, value | default(fresh[attribute]), '%%14674')) %}
+{% else %}
+{% set _ = changes.append(('servicePrincipalName', '2.5.5.12', spn, '%%14674' if kind == 'spn_add' else '%%14675')) %}
+{% endif %}
+{% elif kind == 'gpo' %}
+{% set gpo_name = choice(['Workstation Baseline', 'Browser Settings', 'Drive Mappings', 'Windows Update Rings', 'Screen Lock', 'BitLocker Policy']) %}
+{% set obj_dn = 'cn={' ~ stable_uuid('gpo:' ~ inv.domain ~ ':' ~ gpo_name) | upper ~ '},cn=policies,cn=system,' ~ w.base_dn() %}
+{% set obj_class = 'groupPolicyContainer' %}
+{% set version = randint(4, 90) %}
+{% set _ = changes.append(('versionNumber', '2.5.5.9', version, '%%14675')) %}
+{% set _ = changes.append(('versionNumber', '2.5.5.9', version + 1, '%%14674')) %}
+{% else %}
+{% set computer = computer | default(pick_host('workstation')) %}
+{% set obj_dn = 'CN=' ~ computer.netbios ~ ',OU=Workstations,OU=' ~ inv.netbios_domain ~ ',' ~ w.base_dn() %}
+{% set obj_class = 'computer' %}
+{% endif %}
+{% set obj = w.d('ObjectDN', obj_dn) ~ w.d('ObjectGUID', '{' ~ stable_uuid('ad-object:' ~ obj_dn | lower) ~ '}') ~ w.d('ObjectClass', obj_class) %}
+{% if kind == 'computer_created' %}
+{{ w.sec(now, dc.fqdn, 5137, 14081, 0) }}<EventData>{{ head }}{{ obj }}</EventData></Event>
+{% elif kind == 'computer_deleted' %}
+{{ w.sec(now, dc.fqdn, 5141, 14081, 0) }}<EventData>{{ head }}{{ obj }}{{ w.d('TreeDelete', '%%14679') }}</EventData></Event>
+{% else %}
+{% for attr, syntax, val, op in changes %}
+{{ w.sec(now, dc.fqdn, 5136, 14081, 0) }}<EventData>{{ head }}{{ obj }}{{ w.d('AttributeLDAPDisplayName', attr) }}{{ w.d('AttributeSyntaxOID', syntax) }}{{ w.d('AttributeValue', val) }}{{ w.d('OperationType', op) }}</EventData></Event>
+{% endfor %}
+{% endif %}

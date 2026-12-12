@@ -21,7 +21,7 @@ from faker import Faker
 from jinja2.nativetypes import NativeEnvironment
 
 from . import windows
-from .cloud import AwsAccount, stable, stable_uuid
+from .cloud import AwsAccount, stable, stable_int, stable_uuid
 from .geo import HOSTING_ASNS, HOSTING_BY_CC, ISP_ASNS, Geo
 from .config import ConfigError, load_yaml
 from .events import FACILITIES, SEVERITIES, Event
@@ -159,7 +159,7 @@ class Helpers:
         if found:
             return found
         sam = str(u)
-        rid = 5000 + int.from_bytes(sam.lower().encode()[:4].ljust(4, b"\0"), "big") % 4000
+        rid = stable_int("rid:" + sam.lower(), 5000, 8999)  # the whole name: DC01$ and DC02$ must differ
         return User(sam=sam, first=sam, last="", department="IT", title="", email=f"{sam}@{self.inv.email_domain}",
                     rid=rid, sid=f"{self.inv.domain_sid}-{rid}")
 

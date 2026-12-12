@@ -23,9 +23,9 @@ flowchart LR
   Windows Security / Sysmon / PowerShell / System (Event XML), AWS CloudTrail, GCP Cloud Audit Logs,
   Azure Activity, Entra ID sign-in and audit logs, Microsoft 365 audit, and Suricata alerts from
   generated network traffic.
-* **25 attack scenarios** mapped to MITRE ATT&CK: brute force, phishing to C2, password spraying,
-  lateral movement, LSASS dumping, MFA fatigue and BEC, OAuth consent phishing, cloud persistence and
-  exfiltration, plus replays of real recorded attacks.
+* **28 attack scenarios** mapped to MITRE ATT&CK: brute force, phishing to C2, password spraying,
+  lateral movement, LSASS dumping, DCSync, Kerberoasting and AS-REP roasting, MFA fatigue and BEC,
+  OAuth consent phishing, cloud persistence and exfiltration, plus replays of real recorded attacks.
 * **A ground-truth file** listing every attack run (time, techniques, entities), to check which
   alerts should have fired.
 * **Formats checked against real logs** from real product instances.

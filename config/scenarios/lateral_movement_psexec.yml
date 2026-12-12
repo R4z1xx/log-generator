@@ -8,6 +8,7 @@ entities:
   source_ws: "{{ pick_host('workstation') }}"
   target: "{{ pick_host(['file_server', 'db_server']) }}"
   svc_guid: "{{ guid() }}"
+  lid: "{{ logon_id() }}"
 steps:
   - source: windows_security
     template: explicit_creds_4648
@@ -19,7 +20,20 @@ steps:
       - {kind: smb, src: "{{ source_ws.ip }}", dst: "{{ target.ip }}", user: "{{ admin.sam }}", domain: "{{ inv.netbios_domain }}", workstation: "{{ source_ws.name }}", server_name: "{{ target.name }}", dns_domain: "{{ inv.domain }}", share: ADMIN$, action: write, files: [{name: PSEXESVC.exe, size: 384512}], pipes: [svcctl]}
   - source: windows_security
     template: logon_4624
-    vars: {user: "{{ admin }}", computer: "{{ target }}", logon_type: 3, src_host: "{{ source_ws }}", auth: NTLM}
+    vars: {user: "{{ admin }}", computer: "{{ target }}", logon_type: 3, src_host: "{{ source_ws }}", auth: NTLM, lid: "{{ lid }}"}
+  # tree connects and opens of the same SMB session: service binary written to ADMIN$, then the svcctl pipe
+  - source: windows_security
+    template: share_access_5140
+    vars: {share: ADMIN$, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_object_5145
+    vars: {kind: pipe, share: ADMIN$, target_name: PSEXESVC.exe, mask: 2, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_access_5140
+    vars: {share: IPC$, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_object_5145
+    vars: {kind: pipe, share: IPC$, target_name: svcctl, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
   - source: windows_system
     template: service_installed_7045
     vars: {computer: "{{ target }}", user: "{{ admin }}", service_name: PSEXESVC, image_path: '%SystemRoot%\PSEXESVC.exe'}

@@ -145,3 +145,100 @@ def test_sysmon_registry_events_match_real_layout(app):
     # persistence-looking writes (T1547.001 / T1053 rule names) stay rare next to RecentDocs, like on real hosts
     w = spec.weights
     assert (w["registry_set_13"] + w["registry_object_12"]) / sum(w.values()) < 0.05
+
+
+SEC_ORDER = {
+    4662: ["SubjectUserSid", "SubjectUserName", "SubjectDomainName", "SubjectLogonId", "ObjectServer", "ObjectType",
+           "ObjectName", "OperationType", "HandleId", "AccessList", "AccessMask", "Properties", "AdditionalInfo",
+           "AdditionalInfo2"],
+    5136: ["OpCorrelationID", "AppCorrelationID", "SubjectUserSid", "SubjectUserName", "SubjectDomainName",
+           "SubjectLogonId", "DSName", "DSType", "ObjectDN", "ObjectGUID", "ObjectClass", "AttributeLDAPDisplayName",
+           "AttributeSyntaxOID", "AttributeValue", "OperationType"],
+    4771: ["TargetUserName", "TargetSid", "ServiceName", "TicketOptions", "Status", "PreAuthType", "IpAddress", "IpPort",
+           "CertIssuerName", "CertSerialNumber", "CertThumbprint"],
+    4724: ["TargetUserName", "TargetDomainName", "TargetSid", "SubjectUserSid", "SubjectUserName", "SubjectDomainName",
+           "SubjectLogonId"],
+    4738: ["Dummy", "TargetUserName", "TargetDomainName", "TargetSid", "SubjectUserSid", "SubjectUserName",
+           "SubjectDomainName", "SubjectLogonId", "PrivilegeList", "SamAccountName", "DisplayName", "UserPrincipalName",
+           "HomeDirectory", "HomePath", "ScriptPath", "ProfilePath", "UserWorkstations", "PasswordLastSet",
+           "AccountExpires", "PrimaryGroupId", "AllowedToDelegateTo", "OldUacValue", "NewUacValue", "UserAccountControl",
+           "UserParameters", "SidHistory", "LogonHours"],
+    5140: ["SubjectUserSid", "SubjectUserName", "SubjectDomainName", "SubjectLogonId", "ObjectType", "IpAddress", "IpPort",
+           "ShareName", "ShareLocalPath", "AccessMask", "AccessList"],
+    5145: ["SubjectUserSid", "SubjectUserName", "SubjectDomainName", "SubjectLogonId", "ObjectType", "IpAddress", "IpPort",
+           "ShareName", "ShareLocalPath", "RelativeTargetName", "AccessMask", "AccessList", "AccessReason"],
+}
+SEC_ORDER[5137] = SEC_ORDER[5136][:11]
+SEC_ORDER[5141] = SEC_ORDER[5137] + ["TreeDelete"]
+SEC_ORDER[4725] = SEC_ORDER[4724]
+SEC_ORDER[4726] = SEC_ORDER[4724] + ["PrivilegeList"]
+# (Version, Task) as in the real captures
+SEC_HEADER = {4662: ("0", "14080"), 5136: ("0", "14081"), 5137: ("0", "14081"), 5141: ("0", "14081"),
+              4771: ("0", "14339"), 4724: ("0", "13824"), 4725: ("0", "13824"), 4726: ("0", "13824"),
+              4738: ("0", "13824"), 5140: ("1", "12808"), 5145: ("0", "12811")}
+
+
+def _sec_events(app, tpl, vars=None):
+    ns = "{http://schemas.microsoft.com/win/2004/08/events/event}"
+    out = []
+    for ev in app.renderer.render("windows_security", tpl, vars or {}):
+        assert "\n" not in ev.body
+        root = ET.fromstring(ev.body)
+        sysm = root.find(f"{ns}System")
+        eid = int(sysm.find(f"{ns}EventID").text)
+        assert (sysm.find(f"{ns}Version").text, sysm.find(f"{ns}Task").text) == SEC_HEADER[eid], eid
+        data = {d.get("Name"): d.text or "" for d in root.iter(f"{ns}Data")}
+        assert list(data) == SEC_ORDER[eid], eid
+        out.append((eid, data))
+    return out
+
+
+def test_windows_security_ad_events_match_real_layout(app):
+    """DS Access, Account Management, Kerberos and File Share events: field order, Version/Task, multi-line values
+    and pairing as in real captures (splunk/attack_data); the baseline never looks like an attack."""
+    spec = app.renderer.sources["windows_security"]
+    domain_objects, machine_sids = set(), {}
+    for _ in range(40):
+        for eid, d in _sec_events(app, "ds_replication_4662"):
+            assert d["SubjectUserName"].endswith("$") and d["AccessMask"] == "0x100"
+            machine_sids[d["SubjectUserName"]] = d["SubjectUserSid"]
+            assert re.fullmatch(r"%%7688\n\t\t\{1131f6a[ad]-9c07-11d1-f79f-00c04fc2dcd2\}\n\t\{19195a5b-6da0-11d0-afd3-00c04fd930c9\}\n", d["Properties"])
+            domain_objects.add(d["ObjectName"])
+        evs = _sec_events(app, "ds_change_5136")
+        assert len({d["OpCorrelationID"] for _, d in evs}) == 1
+        for eid, d in evs:
+            if eid == 5136:
+                assert d["AttributeLDAPDisplayName"] in ("title", "telephoneNumber", "department", "description", "manager", "versionNumber")
+                assert "31B2F340" not in d["ObjectDN"] and "6AC1786C" not in d["ObjectDN"]
+        assert [d["OperationType"] for _, d in evs if _ == 5136] in ([], ["%%14674"], ["%%14675", "%%14674"])
+        acct = _sec_events(app, "user_changed_4738")
+        assert [e for e, _ in acct] in ([4724, 4738], [4725, 4738], [4726])
+        if acct[0][0] in (4725, 4726):  # offboarding hits departed accounts, never users who keep logging on
+            assert app.inv.user(acct[0][1]["TargetUserName"]) is None
+        for _eid, d in _sec_events(app, "share_access_5140"):
+            assert d["ShareName"].startswith("\\\\*\\")
+        _sec_events(app, "share_object_5145")
+        (_e, d), = _sec_events(app, "kerberos_preauth_failed_4771")
+        assert d["Status"] in ("0x18", "0x17", "0x12") and d["ServiceName"].startswith("krbtgt/")
+    assert len(domain_objects) == 1
+    assert len(machine_sids) == 2 and len(set(machine_sids.values())) == 2  # one SID per DC account
+    # scenario entities turn '0x..' logon ids into ints; the events still carry hex
+    (_e, d), = _sec_events(app, "share_access_5140", {"lid": 0x1A2B3C})
+    assert d["SubjectLogonId"] == "0x1a2b3c"
+    # scenario variants
+    dcsync = _sec_events(app, "ds_replication_4662", {"actor": "jmartin", "rights": ["changes", "changes_all", "filtered"]})
+    assert [d["SubjectUserName"] for _, d in dcsync] == ["jmartin"] * 3
+    spn = _sec_events(app, "ds_change_5136", {"kind": "spn_add", "spn": "HTTP/web01"})
+    assert [(d["AttributeLDAPDisplayName"], d["AttributeValue"], d["OperationType"]) for _, d in spn] == [("servicePrincipalName", "HTTP/web01", "%%14674")]
+    (_e, d), = _sec_events(app, "user_changed_4738", {"kind": "no_preauth"})
+    assert (d["OldUacValue"], d["NewUacValue"], d["UserAccountControl"]) == ("0x10", "0x10010", "\n\t\t%%2096")
+    (_e, d4725), (_e, d) = _sec_events(app, "user_changed_4738", {"kind": "disable"})
+    assert (d["OldUacValue"], d["NewUacValue"], d["UserAccountControl"]) == ("0x10", "0x11", "\n\t\t%%2080")
+    (_e, d), = _sec_events(app, "share_object_5145", {"kind": "gpo"})
+    assert (d["AccessMask"], d["AccessList"]) == ("0x120089", "%%1538\n\t\t\t\t%%1541\n\t\t\t\t%%4416\n\t\t\t\t%%4419\n\t\t\t\t%%4423\n\t\t\t\t")
+    assert d["AccessReason"].startswith("%%1538:\t%%1804\n\t\t\t\t%%1541:\t%%1801\tD:(A;;0x1200a9;;;WD)\n\t\t\t\t")
+    (_e, d), = _sec_events(app, "share_object_5145", {"kind": "pipe", "share": "ADMIN$", "target_name": "PSEXESVC.exe", "mask": 2})
+    assert (d["ShareName"], d["ShareLocalPath"], d["AccessList"], d["AccessReason"]) == ("\\\\*\\ADMIN$", "\\??\\C:\\Windows", "%%4417\n\t\t\t\t", "-")
+    # helpdesk account changes stay far below ESCU's >5 accounts / 10 min thresholds at the 3 events/s peak
+    w = spec.weights
+    assert w["user_changed_4738"] / sum(w.values()) * 3 * 600 < 1.5

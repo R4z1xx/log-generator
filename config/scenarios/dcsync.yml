@@ -1,0 +1,29 @@
+name: dcsync
+description: Compromised admin account runs mimikatz lsadump::dcsync from its workstation to pull krbtgt and Administrator hashes from a DC
+mitre: [T1003.006]
+severity: critical
+weight: 1
+entities:
+  actor: "{{ pick_user(admin=true) }}"
+  source_ws: "{{ actor.workstation or pick_host('workstation') }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  lid: "{{ logon_id() }}"
+steps:
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ source_ws }}", user: "{{ actor }}", image: 'C:\ProgramData\mk.exe', cmd: 'mk.exe "lsadump::dcsync /domain:{{ inv.domain }} /user:{{ inv.netbios_domain }}\krbtgt" "lsadump::dcsync /domain:{{ inv.domain }} /user:{{ inv.netbios_domain }}\Administrator" exit', parent_image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', desc: mimikatz for Windows, product: mimikatz, company: gentilkiwi (Benjamin DELPY), orig: mimikatz.exe, integrity: High}
+  - source: windows_security
+    template: kerberos_tgs_4769
+    vars: {user: "{{ actor }}", dc: "{{ dc }}", src_host: "{{ source_ws }}", service: "{{ dc.netbios }}$", service_sid: "{{ as_user(dc.netbios ~ '$').sid }}"}
+  - source: fortigate
+    template: traffic_internal
+    vars: {src_host: "{{ source_ws }}", dst_host: "{{ dc }}", dst_port: 135, service: DCE-RPC, proto: 6, user: "{{ actor }}"}
+  - source: windows_security
+    template: logon_4624
+    vars: {user: "{{ actor }}", computer: "{{ dc }}", logon_type: 3, src_host: "{{ source_ws }}", auth: Kerberos, lid: "{{ lid }}"}
+  # one DRSGetNCChanges per account: Get-Changes, Get-Changes-All and the filtered set checked on the domain object
+  - source: windows_security
+    template: ds_replication_4662
+    count: 2
+    every: {min: 0.5, max: 2}
+    vars: {dc: "{{ dc }}", actor: "{{ actor }}", lid: "{{ lid }}", rights: [changes, changes_all, filtered]}

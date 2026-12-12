@@ -8,6 +8,37 @@
 {% macro sysmon(now, computer, eid, version=5) -%}
 {{ system(now, computer, eid, 'Microsoft-Windows-Sysmon', '{5770385F-C22A-43E0-BF4C-06F5698FFBD9}', 'Microsoft-Windows-Sysmon/Operational', version, 4, eid, '0x8000000000000000', 0, 'S-1-5-18', 3120, None) }}
 {%- endmacro %}
+{#- Multi-line values (4662 Properties, 5145 AccessList...) keep their newlines and tabs as character
+    references: one event per line, and XML parsers still read back the original text. #}
 {% macro d(name, value) -%}
-<Data Name='{{ name }}'>{{ value|x }}</Data>
+<Data Name='{{ name }}'>{{ value|x|replace('\n', '&#10;')|replace('\t', '&#9;') }}</Data>
+{%- endmacro %}
+{% macro base_dn() -%}
+DC={{ inv.domain | replace('.', ',DC=') }}
+{%- endmacro %}
+{% macro user_dn(u) -%}
+CN={{ (u.first ~ ' ' ~ u.last) | trim if u.last else u.sam }},OU={{ u.department }},OU=Users,OU={{ inv.netbios_domain }},{{ base_dn() }}
+{%- endmacro %}
+{#- Access mask -> the AccessList Windows writes (standard rights first, then file rights, ascending) -#}
+{% set FILE_RIGHTS = [(65536, 1537), (131072, 1538), (262144, 1539), (524288, 1540), (1048576, 1541),
+                      (1, 4416), (2, 4417), (4, 4418), (8, 4419), (16, 4420), (32, 4421), (64, 4422), (128, 4423), (256, 4424)] %}
+{% macro access_list(mask) -%}
+{% for bit, code in FILE_RIGHTS if (mask // bit) % 2 == 1 %}{{ '%%' ~ code ~ '\n\t\t\t\t' }}{% endfor %}
+{%- endmacro %}
+{#- AccessReason: each right granted by `ace` (READ_CONTROL by ownership), or '-' (admin shares, IPC$) -#}
+{% macro access_reason(mask, ace) -%}
+{% if not ace %}-{% else %}{% for bit, code in FILE_RIGHTS if (mask // bit) % 2 == 1 %}{{ '%%' ~ code ~ ':\t' ~ ('%%1804' if code == 1538 else '%%1801\t' ~ ace) ~ '\n\t\t\t\t' }}{% endfor %}{% endif %}
+{%- endmacro %}
+{#- 4738 user account changed: '-' for every attribute that did not change -#}
+{% macro user_changed_4738(now, dc, actor, target, lid, pwd_last_set='-', old_uac='-', new_uac='-', uac='-') -%}
+{{ sec(now, dc.fqdn, 4738, 13824, 0) }}<EventData>{{ d('Dummy', '-') }}{{ d('TargetUserName', target.sam) }}{{ d('TargetDomainName', inv.netbios_domain) }}{{ d('TargetSid', target.sid) }}{{ d('SubjectUserSid', actor.sid) }}{{ d('SubjectUserName', actor.sam) }}{{ d('SubjectDomainName', inv.netbios_domain) }}{{ d('SubjectLogonId', lid) }}{{ d('PrivilegeList', '-') }}{% for n in ['SamAccountName', 'DisplayName', 'UserPrincipalName', 'HomeDirectory', 'HomePath', 'ScriptPath', 'ProfilePath', 'UserWorkstations'] %}{{ d(n, '-') }}{% endfor %}{{ d('PasswordLastSet', pwd_last_set) }}{{ d('AccountExpires', '-') }}{{ d('PrimaryGroupId', '-') }}{{ d('AllowedToDelegateTo', '-') }}{{ d('OldUacValue', old_uac) }}{{ d('NewUacValue', new_uac) }}{{ d('UserAccountControl', uac) }}{{ d('UserParameters', '-') }}{{ d('SidHistory', '-') }}{{ d('LogonHours', '-') }}</EventData></Event>
+{%- endmacro %}
+{#- File shares: DC shares, admin shares, and FS01's department / home / public shares -#}
+{% macro share_path(name) -%}
+{{ {'SYSVOL': '\\??\\C:\\Windows\\SYSVOL\\sysvol', 'NETLOGON': '\\??\\C:\\Windows\\SYSVOL\\sysvol\\' ~ inv.domain ~ '\\SCRIPTS',
+    'IPC$': '', 'ADMIN$': '\\??\\C:\\Windows', 'C$': '\\??\\C:\\', 'Departments': '\\??\\D:\\Shares\\Departments',
+    'Users$': '\\??\\D:\\Shares\\Users', 'Public': '\\??\\D:\\Shares\\Public'}[name] }}
+{%- endmacro %}
+{% macro share_host(name) -%}
+{{ 'file_server' if name in ['Departments', 'Users$', 'Public'] else 'domain_controller' }}
 {%- endmacro %}

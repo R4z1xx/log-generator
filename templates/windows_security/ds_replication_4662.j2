@@ -1,0 +1,16 @@
+{#- Directory replication rights checked on the domain object (4662, DS Access). Baseline: the DCs pulling
+    changes from each other, so the subject is always a DC$ account (what DCSync detections filter out).
+    A DCSync scenario overrides `actor` with a user account. Layout from real mimikatz/impacket DCSync captures.
+    Overridable: dc (logging DC), actor (User; default the other DC's machine account), rights (list of
+    'changes', 'changes_all', 'filtered'), lid (SubjectLogonId) -#}
+{% import '_lib/windows.j2' as w %}
+{% set dc = dc | default(pick_host('domain_controller')) %}
+{% set peers = inv.hosts_where('domain_controller') | rejectattr('name', 'eq', dc.name) | list %}
+{% set actor = as_user(actor | default((choice(peers) if peers else dc).netbios ~ '$')) %}
+{% set rights = rights | default(['changes', 'changes_all'] if chance(0.7) else ['changes']) %}
+{% set GUIDS = {'changes': '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2', 'changes_all': '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2', 'filtered': '89e95b76-444d-4c62-991a-0facbeda640c'} %}
+{% set domain_class = '19195a5b-6da0-11d0-afd3-00c04fd930c9' %}
+{% set lid = lid | default(logon_id()) %}{% if lid is number %}{% set lid = '0x%x' | format(lid) %}{% endif %}{#- scenario entities: '0x..' arrives as an int -#}
+{% for r in rights %}
+{{ w.sec(now, dc.fqdn, 4662, 14080, 0) }}<EventData>{{ w.d('SubjectUserSid', actor.sid) }}{{ w.d('SubjectUserName', actor.sam) }}{{ w.d('SubjectDomainName', inv.netbios_domain) }}{{ w.d('SubjectLogonId', lid) }}{{ w.d('ObjectServer', 'DS') }}{{ w.d('ObjectType', '%{' ~ domain_class ~ '}') }}{{ w.d('ObjectName', '%{' ~ stable_uuid('ad-domain:' ~ inv.domain) ~ '}') }}{{ w.d('OperationType', 'Object Access') }}{{ w.d('HandleId', '0x0') }}{{ w.d('AccessList', '%%7688\n\t\t\t\t') }}{{ w.d('AccessMask', '0x100') }}{{ w.d('Properties', '%%7688\n\t\t{' ~ GUIDS[r] ~ '}\n\t{' ~ domain_class ~ '}\n') }}{{ w.d('AdditionalInfo', '-') }}{{ w.d('AdditionalInfo2', '') }}</EventData></Event>
+{% endfor %}

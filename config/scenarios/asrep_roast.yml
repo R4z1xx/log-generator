@@ -1,0 +1,30 @@
+name: asrep_roast
+description: Admin account turns off Kerberos pre-authentication on a user, requests an RC4 AS-REP for it to crack offline, then turns it back on
+mitre: [T1558.004, T1098]
+severity: high
+weight: 1
+entities:
+  actor: "{{ pick_user(admin=true) }}"
+  source_ws: "{{ actor.workstation or pick_host('workstation') }}"
+  victim: "{{ pick_user(admin=false) }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  lid: "{{ logon_id() }}"
+steps:
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ source_ws }}", user: "{{ actor }}", image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', cmd: 'powershell.exe -nop -c "Set-ADAccountControl -Identity {{ victim.sam }} -DoesNotRequirePreAuth $true"', parent_image: 'C:\Windows\explorer.exe', desc: Windows PowerShell, product: "Microsoft® Windows® Operating System", company: Microsoft Corporation, orig: PowerShell.EXE}
+  - source: windows_security
+    template: user_changed_4738
+    vars: {kind: no_preauth, dc: "{{ dc }}", actor: "{{ actor }}", target: "{{ victim }}", lid: "{{ lid }}"}
+  - sleep: {min: 10, max: 90}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ source_ws }}", user: "{{ actor }}", image: 'C:\ProgramData\Rubeus.exe', cmd: 'Rubeus.exe asreproast /user:{{ victim.sam }} /format:hashcat /outfile:C:\ProgramData\h.txt', parent_image: 'C:\Windows\System32\cmd.exe', desc: Rubeus, product: Rubeus, company: "", orig: Rubeus.exe, integrity: High}
+  # AS-REQ without pre-authentication, RC4 ticket
+  - source: windows_security
+    template: kerberos_tgt_4768
+    vars: {user: "{{ victim }}", dc: "{{ dc }}", src_host: "{{ source_ws }}", preauth: "0", enc: "0x17"}
+  - sleep: {min: 30, max: 300}
+  - source: windows_security
+    template: user_changed_4738
+    vars: {kind: preauth, dc: "{{ dc }}", actor: "{{ actor }}", target: "{{ victim }}", lid: "{{ lid }}"}
