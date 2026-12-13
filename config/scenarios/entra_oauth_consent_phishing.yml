@@ -3,6 +3,7 @@ description: Illicit consent grant - a user consents to a look-alike multi-tenan
 mitre: [T1566.002, T1528, T1550.001, T1114.002]
 severity: high
 weight: 2
+hours: office
 tags: [cloud, entra, m365]
 entities:
   victim: "{{ cloud_user('m365') }}"

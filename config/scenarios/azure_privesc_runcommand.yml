@@ -3,6 +3,7 @@ description: Compromised Azure admin session from abroad - Owner granted to a ba
 mitre: [T1078.004, T1098.003, T1651, T1552.001, T1562.008]
 severity: critical
 weight: 1
+hours: after_hours
 tags: [cloud, azure, entra]
 entities:
   admin: "{{ cloud_user('azure') }}"

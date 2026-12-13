@@ -8,6 +8,10 @@ Step types (executed in order):
   - {pcap: [flows...]}                     queue a PCAP for the IDS replayer (dns/http/tls/smb/syn_scan)
   - {parallel: [steps...]}                 run sub-steps concurrently
 Every step accepts `when: "{{ expr }}"` and `probability: 0.5`.
+
+Scenario keys besides steps: `hours` (when the scheduler favours it: office, after_hours or any), `verdict`
+(malicious, or benign for legitimate activity that looks like an attack) and `twin_of` (the attack a
+benign scenario resembles). Verdict and twin go to the ground truth.
 """
 
 from __future__ import annotations
@@ -46,9 +50,31 @@ class Scenario:
     weight: float = 1.0
     severity: str = "medium"
     enabled: bool = True
+    hours: str = "any"
+    verdict: str = "malicious"
+    twin_of: str | None = None
 
     def datasets(self) -> set[str]:
         return {s["replay"] for _, s in iter_steps(self.steps) if "replay" in s}
+
+
+HOURS = ("any", "office", "after_hours")
+VERDICTS = ("malicious", "benign")
+
+
+def window_factor(hours: str, now: datetime) -> float:
+    """How likely a scenario is to be picked at local time `now`. office: user-driven activity (a phishing
+    click, an MFA prompt, IT work) in working hours; after_hours: hands-on intrusions, which favour evenings and
+    weekends when IT is away; any: Internet noise, around the clock."""
+    if hours == "any":
+        return 1.0
+    h = now.hour + now.minute / 60
+    weekday = now.weekday() < 5
+    work = weekday and 8 <= h < 18
+    shoulder = weekday and (7 <= h < 8 or 18 <= h < 20)
+    if hours == "office":
+        return 1.0 if work else 0.3 if shoulder else 0.02
+    return 0.2 if work else 0.6 if shoulder else 1.0
 
 
 def iter_steps(steps: list, where: str = ""):
@@ -74,12 +100,20 @@ def load_scenarios(directory: str | Path) -> dict[str, Scenario]:
                 raise ConfigError(f"duplicate scenario name {name} ({f})")
             if not isinstance(s.get("steps"), list) or not s["steps"]:
                 raise ConfigError(f"scenario {name} ({f}): steps must be a non-empty list")
+            hours, verdict = s.get("hours", "any"), s.get("verdict", "malicious")
+            if hours not in HOURS:
+                raise ConfigError(f"scenario {name} ({f}): hours must be one of {', '.join(HOURS)}")
+            if verdict not in VERDICTS:
+                raise ConfigError(f"scenario {name} ({f}): verdict must be one of {', '.join(VERDICTS)}")
             out[name] = Scenario(
                 name=name, description=s.get("description", ""), steps=s["steps"],
                 entities=s.get("entities") or {}, mitre=list(s.get("mitre") or []),
                 weight=float(s.get("weight", 1.0)), severity=s.get("severity", "medium"),
-                enabled=bool(s.get("enabled", True)),
+                enabled=bool(s.get("enabled", True)), hours=hours, verdict=verdict, twin_of=s.get("twin_of"),
             )
+    for sc in out.values():
+        if sc.twin_of and sc.twin_of not in out:
+            raise ConfigError(f"scenario {sc.name}: twin_of {sc.twin_of!r} is not a scenario")
     return out
 
 
@@ -197,9 +231,11 @@ class ScenarioRunner:
         await self._steps(sc.steps, ctx, meta, rng, counts)
         self.runs += 1
         ended = datetime.now(timezone.utc)
-        record = {"run_id": run_id, "scenario": sc.name, "description": sc.description, "mitre": sc.mitre,
-                  "severity": sc.severity, "start": started.isoformat(), "end": ended.isoformat(),
+        record = {"run_id": run_id, "scenario": sc.name, "verdict": sc.verdict, "description": sc.description,
+                  "mitre": sc.mitre, "severity": sc.severity, "start": started.isoformat(), "end": ended.isoformat(),
                   "events": counts["events"], "entities": _plain(ctx)}
+        if sc.twin_of:
+            record["twin_of"] = sc.twin_of
         self._truth(record)
         log.info("scenario %s [%s] finished: %d events in %.1fs", sc.name, run_id, counts["events"],
                  (ended - started).total_seconds())

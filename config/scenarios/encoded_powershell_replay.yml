@@ -3,6 +3,7 @@ description: Replay of real encoded PowerShell execution telemetry (Sysmon)
 mitre: [T1059.001, T1027]
 severity: high
 weight: 1
+hours: office
 entities:
   victim: "{{ pick_host('workstation') }}"
 steps:

@@ -3,6 +3,7 @@ description: Fast horizontal/vertical port scan of the public IPs, mostly denied
 mitre: [T1046, T1595.001]
 severity: low
 weight: 3
+hours: any
 entities:
   scanner_ip: "{{ ext_ip() }}"
   target: "{{ choice(inv.egress_ips) }}"

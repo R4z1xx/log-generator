@@ -3,6 +3,7 @@ description: Attacker with write access on a user object adds an SPN, requests a
 mitre: [T1558.003, T1098]
 severity: high
 weight: 1
+hours: after_hours
 entities:
   actor: "{{ pick_user(admin=false) }}"
   source_ws: "{{ actor.workstation or pick_host('workstation') }}"

@@ -3,6 +3,7 @@ description: rundll32 executing a DLL dropped in a temp folder (real Sysmon reco
 mitre: [T1218.011, T1105]
 severity: high
 weight: 1
+hours: office
 entities:
   victim_user: "{{ pick_user() }}"
   victim: "{{ victim_user.workstation }}"

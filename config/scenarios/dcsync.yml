@@ -3,6 +3,7 @@ description: Compromised admin account runs mimikatz lsadump::dcsync from its wo
 mitre: [T1003.006]
 severity: critical
 weight: 1
+hours: after_hours
 entities:
   actor: "{{ pick_user(admin=true) }}"
   source_ws: "{{ actor.workstation or pick_host('workstation') }}"

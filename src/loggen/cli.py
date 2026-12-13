@@ -64,7 +64,8 @@ def cmd_list(args) -> int:
     print("\nSCENARIOS")
     for n, s in app.scenarios.items():
         flag = "" if s.enabled else " (disabled)"
-        print(f"  {n:<32} {','.join(s.mitre):<28} {s.description}{flag}")
+        kind = "benign" if s.verdict == "benign" else ""
+        print(f"  {n:<32} {s.hours:<11} {kind:<6} {','.join(s.mitre):<28} {s.description}{flag}")
     print("\nDATASETS")
     for n, d in app.datasets.items():
         ok = app.replayer.available(n) if app.replayer else False

@@ -1,0 +1,18 @@
+name: offboarding_batch
+description: "Benign: end-of-month offboarding, an admin disables the accounts of several departed employees in a few minutes"
+mitre: [T1531]
+severity: info
+verdict: benign
+weight: 1
+hours: office
+entities:
+  admin: "{{ pick_user(admin=true) }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  lid: "{{ logon_id() }}"
+steps:
+  # more than 5 accounts in 10 minutes: what ESCU's "Windows Multiple Accounts Disabled" counts
+  - source: windows_security
+    template: user_changed_4738
+    count: {min: 6, max: 9}
+    every: {min: 15, max: 60}
+    vars: {kind: disable, dc: "{{ dc }}", actor: "{{ admin }}", lid: "{{ lid }}"}

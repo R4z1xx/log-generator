@@ -1,0 +1,46 @@
+name: admin_psexec_maintenance
+description: "Benign: an IT admin uses PsExec from their own workstation to run a maintenance command on a server, during the day"
+mitre: [T1021.002, T1569.002]
+severity: info
+verdict: benign
+twin_of: lateral_movement_psexec
+weight: 2
+hours: office
+entities:
+  admin: "{{ pick_user(admin=true) }}"
+  source_ws: "{{ admin.workstation or pick_host('workstation') }}"
+  target: "{{ pick_host(['file_server', 'db_server', 'mail_server']) }}"
+  svc_guid: "{{ guid() }}"
+  lid: "{{ logon_id() }}"
+  task: "{{ choice([('gpupdate.exe', 'gpupdate /force', 'Group Policy Update Utility', 'GPUpdate.exe'), ('ipconfig.exe', 'ipconfig /flushdns', 'IP Configuration Utility', 'ipconfig.exe'), ('net.exe', 'net stop spooler', 'Net Command', 'net.exe'), ('UsoClient.exe', 'UsoClient StartScan', 'UsoClient', 'UsoClient.exe')]) }}"
+steps:
+  # the admin runs PsExec as themselves: no explicit-credential 4648, unlike the attack
+  - source: fortigate
+    template: traffic_internal
+    vars: {src_host: "{{ source_ws }}", dst_host: "{{ target }}", dst_port: 445, service: SMB, proto: 6, user: "{{ admin }}"}
+  - pcap:
+      - {kind: smb, src: "{{ source_ws.ip }}", dst: "{{ target.ip }}", user: "{{ admin.sam }}", domain: "{{ inv.netbios_domain }}", workstation: "{{ source_ws.name }}", server_name: "{{ target.name }}", dns_domain: "{{ inv.domain }}", share: ADMIN$, action: write, files: [{name: PSEXESVC.exe, size: 384512}], pipes: [svcctl]}
+  - source: windows_security
+    template: logon_4624
+    vars: {user: "{{ admin }}", computer: "{{ target }}", logon_type: 3, src_host: "{{ source_ws }}", auth: Kerberos, lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_access_5140
+    vars: {share: ADMIN$, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_object_5145
+    vars: {kind: pipe, share: ADMIN$, target_name: PSEXESVC.exe, mask: 2, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_access_5140
+    vars: {share: IPC$, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: share_object_5145
+    vars: {kind: pipe, share: IPC$, target_name: svcctl, computer: "{{ target }}", user: "{{ admin }}", src_host: "{{ source_ws }}", lid: "{{ lid }}"}
+  - source: windows_system
+    template: service_installed_7045
+    vars: {computer: "{{ target }}", user: "{{ admin }}", service_name: PSEXESVC, image_path: '%SystemRoot%\PSEXESVC.exe'}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ target }}", user: "{{ admin }}", system: true, image: 'C:\Windows\PSEXESVC.exe', cmd: 'C:\Windows\PSEXESVC.exe', parent_image: 'C:\Windows\System32\services.exe', desc: PsExec Service, product: Sysinternals PsExec, company: Sysinternals - www.sysinternals.com, orig: psexesvc.exe, ver: "2.43", process_guid: "{{ svc_guid }}"}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ target }}", user: "{{ admin }}", system: false, image: "{{ winpath('C:', 'Windows', 'System32', task[0]) }}", cmd: "{{ task[1] }}", parent_image: 'C:\Windows\PSEXESVC.exe', parent_guid: "{{ svc_guid }}", desc: "{{ task[2] }}", product: "Microsoft® Windows® Operating System", company: Microsoft Corporation, orig: "{{ task[3] }}", integrity: High}

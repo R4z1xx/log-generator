@@ -3,6 +3,7 @@ description: Admin RDPs to a workstation and dumps LSASS with procdump (real Ato
 mitre: [T1021.001, T1003.001]
 severity: critical
 weight: 2
+hours: after_hours
 entities:
   admin: "{{ pick_user(admin=true) }}"
   victim: "{{ pick_host('workstation') }}"

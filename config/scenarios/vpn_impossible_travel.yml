@@ -3,6 +3,7 @@ description: Same user connects to the SSL-VPN from home then from a far-away co
 mitre: [T1078, T1133]
 severity: medium
 weight: 2
+hours: any
 entities:
   victim_user: "{{ pick_user() }}"
   usual_ip: "{{ home_ip(victim_user) }}"

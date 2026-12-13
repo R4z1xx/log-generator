@@ -3,6 +3,7 @@ description: sqlmap against the public website - SQLi probes, IPS hits, 500 erro
 mitre: [T1595.002, T1190]
 severity: high
 weight: 2
+hours: any
 entities:
   attacker_ip: "{{ ext_ip() }}"
   web: "{{ pick_host('web_server') }}"

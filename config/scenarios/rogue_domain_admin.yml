@@ -3,6 +3,7 @@ description: New AD account created and added to Domain Admins, used on a server
 mitre: [T1136.002, T1098, T1078.002, T1070.001]
 severity: critical
 weight: 1
+hours: after_hours
 entities:
   actor: "{{ pick_user(admin=true) }}"
   dc: "{{ pick_host('domain_controller') }}"

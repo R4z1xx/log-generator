@@ -26,7 +26,10 @@ flowchart LR
 * **28 attack scenarios** mapped to MITRE ATT&CK: brute force, phishing to C2, password spraying,
   lateral movement, LSASS dumping, DCSync, Kerberoasting and AS-REP roasting, MFA fatigue and BEC,
   OAuth consent phishing, cloud persistence and exfiltration, plus replays of real recorded attacks.
-* **A ground-truth file** listing every attack run (time, techniques, entities), to check which
+  They follow the clock: user-driven attacks in working hours, intrusions mostly at night and on weekends.
+* **Benign look-alikes** (admin PsExec, Entra Connect sync, SPN registration, stale-password lockouts,
+  offboarding) that trigger the same detections, marked benign in the ground truth.
+* **A ground-truth file** listing every scenario run (verdict, time, techniques, entities), to check which
   alerts should have fired.
 * **Formats checked against real logs** from real product instances.
 

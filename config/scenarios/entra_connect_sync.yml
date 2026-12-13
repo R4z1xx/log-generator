@@ -1,0 +1,18 @@
+name: entra_connect_sync
+description: "Benign: Entra Connect password hash sync; its MSOL_ account pulls changes with the directory replication rights every 2 minutes"
+mitre: [T1003.006]
+severity: info
+verdict: benign
+twin_of: dcsync
+weight: 2
+hours: any
+entities:
+  msol: "{{ as_user('MSOL_' ~ stable('msol:' ~ inv.domain, 12, '0123456789abcdef')) }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  lid: "{{ logon_id() }}"
+steps:
+  - source: windows_security
+    template: ds_replication_4662
+    count: {min: 10, max: 30}
+    every: {min: 110, max: 130}
+    vars: {dc: "{{ dc }}", actor: "{{ msol }}", lid: "{{ lid }}", rights: [changes, changes_all]}

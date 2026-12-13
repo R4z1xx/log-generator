@@ -1,0 +1,43 @@
+name: admin_spn_registration
+description: "Benign: SQL moved to a new server, an admin registers its SPNs on the SQL service account with setspn, then clients get AES tickets for it"
+mitre: [T1098]
+severity: info
+verdict: benign
+twin_of: targeted_kerberoast
+weight: 1
+hours: office
+entities:
+  admin: "{{ pick_user(admin=true) }}"
+  source_ws: "{{ admin.workstation or pick_host('workstation') }}"
+  svc: "{{ as_user('svc_sql') }}"
+  sql: "{{ pick_host('db_server') }}"
+  dc: "{{ pick_host('domain_controller') }}"
+  lid: "{{ logon_id() }}"
+steps:
+  # setspn -S, once with the port and once without, as the SQL Server docs show
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ source_ws }}", user: "{{ admin }}", image: 'C:\Windows\System32\setspn.exe', cmd: 'setspn -S MSSQLSvc/{{ sql.fqdn }}:1433 {{ inv.netbios_domain }}\{{ svc.sam }}', parent_image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', desc: Query or reset the computer's SPN attribute, product: "Microsoft® Windows® Operating System", company: Microsoft Corporation, orig: setspn.exe, integrity: High}
+  - source: windows_security
+    template: ds_change_5136
+    vars: {kind: spn_add, dc: "{{ dc }}", actor: "{{ admin }}", target: "{{ svc }}", spn: "MSSQLSvc/{{ sql.fqdn }}:1433", lid: "{{ lid }}"}
+  - source: windows_security
+    template: user_changed_4738
+    vars: {kind: spn, dc: "{{ dc }}", actor: "{{ admin }}", target: "{{ svc }}", lid: "{{ lid }}"}
+  - sleep: {min: 10, max: 40}
+  - source: windows_sysmon
+    template: process_create_1
+    vars: {computer: "{{ source_ws }}", user: "{{ admin }}", image: 'C:\Windows\System32\setspn.exe', cmd: 'setspn -S MSSQLSvc/{{ sql.fqdn }} {{ inv.netbios_domain }}\{{ svc.sam }}', parent_image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe', desc: Query or reset the computer's SPN attribute, product: "Microsoft® Windows® Operating System", company: Microsoft Corporation, orig: setspn.exe, integrity: High}
+  - source: windows_security
+    template: ds_change_5136
+    vars: {kind: spn_add, dc: "{{ dc }}", actor: "{{ admin }}", target: "{{ svc }}", spn: "MSSQLSvc/{{ sql.fqdn }}", lid: "{{ lid }}"}
+  - source: windows_security
+    template: user_changed_4738
+    vars: {kind: spn, dc: "{{ dc }}", actor: "{{ admin }}", target: "{{ svc }}", lid: "{{ lid }}"}
+  - sleep: {min: 60, max: 600}
+  # the SPN stays, and clients get AES tickets for it (no RC4, nothing removed)
+  - source: windows_security
+    template: kerberos_tgs_4769
+    count: {min: 3, max: 8}
+    every: {min: 20, max: 180}
+    vars: {dc: "{{ dc }}", service: "{{ svc.sam }}", service_sid: "{{ svc.sid }}", enc: "0x12"}

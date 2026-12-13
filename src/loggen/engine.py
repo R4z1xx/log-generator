@@ -19,7 +19,7 @@ from .outputs import Dispatcher, FileOutput, build_outputs
 from .pcapgen import benign_pcap
 from .render import Renderer
 from .replay import Replayer, fetch, load_datasets
-from .scenarios import ScenarioRunner, dry_run, load_scenarios, select, validate_scenario
+from .scenarios import ScenarioRunner, dry_run, load_scenarios, select, validate_scenario, window_factor
 
 log = logging.getLogger("loggen")
 
@@ -133,7 +133,8 @@ class App:
         while True:
             self._active = {t for t in self._active if not t.done()}
             if len(self._active) < max_conc:
-                sc = self.rng.choices(pool, weights=[s.weight for s in pool], k=1)[0]
+                now = self.renderer.now()
+                sc = self.rng.choices(pool, weights=[s.weight * window_factor(s.hours, now) for s in pool], k=1)[0]
                 task = asyncio.create_task(self._run_safe(sc), name=f"scenario:{sc.name}")
                 self._active.add(task)
             await asyncio.sleep(self.rng.uniform(float(iv.get("min", 300)), float(iv.get("max", 900))))

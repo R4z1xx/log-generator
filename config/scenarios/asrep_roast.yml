@@ -3,6 +3,7 @@ description: Admin account turns off Kerberos pre-authentication on a user, requ
 mitre: [T1558.004, T1098]
 severity: high
 weight: 1
+hours: after_hours
 entities:
   actor: "{{ pick_user(admin=true) }}"
   source_ws: "{{ actor.workstation or pick_host('workstation') }}"

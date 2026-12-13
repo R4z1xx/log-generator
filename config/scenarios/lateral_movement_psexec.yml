@@ -3,6 +3,7 @@ description: PsExec-style lateral movement - explicit credentials, SMB, service 
 mitre: [T1021.002, T1569.002, T1550.002]
 severity: high
 weight: 2
+hours: after_hours
 entities:
   admin: "{{ pick_user(admin=true) }}"
   source_ws: "{{ pick_host('workstation') }}"

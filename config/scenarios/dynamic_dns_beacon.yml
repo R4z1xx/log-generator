@@ -3,6 +3,7 @@ description: Implant resolving a dynamic-DNS C2 domain repeatedly from a worksta
 mitre: [T1071.004, T1568]
 severity: medium
 weight: 2
+hours: office
 entities:
   victim_user: "{{ pick_user() }}"
   victim: "{{ victim_user.workstation }}"

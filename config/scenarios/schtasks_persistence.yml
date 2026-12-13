@@ -3,6 +3,7 @@ description: Scheduled task created to run a binary from a user-writable path (t
 mitre: [T1053.005]
 severity: medium
 weight: 1
+hours: office
 entities:
   victim_user: "{{ pick_user() }}"
   victim: "{{ victim_user.workstation }}"

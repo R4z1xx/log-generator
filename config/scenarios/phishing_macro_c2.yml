@@ -3,6 +3,7 @@ description: User opens a macro document from a phishing link, PowerShell stager
 mitre: [T1566.002, T1204.002, T1059.001, T1027, T1105, T1547.001, T1071.001]
 severity: critical
 weight: 3
+hours: office
 entities:
   victim_user: "{{ pick_user(admin=false) }}"
   victim: "{{ victim_user.workstation }}"

@@ -3,6 +3,7 @@ description: Replay of the OTRF Empire Mimikatz logonpasswords recording (Sysmon
 mitre: [T1003.001]
 severity: critical
 weight: 1
+hours: after_hours
 entities:
   victim: "{{ pick_host('workstation') }}"
 steps:

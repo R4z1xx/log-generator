@@ -3,6 +3,7 @@ description: Leaked CI service-account key used from a VPS - IAM discovery, new 
 mitre: [T1078.004, T1087.004, T1098.001, T1098.003, T1578.002, T1496]
 severity: critical
 weight: 1
+hours: after_hours
 tags: [cloud, gcp]
 entities:
   project: "{{ cloud.gcp_project('prod') }}"

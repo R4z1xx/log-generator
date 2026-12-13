@@ -3,6 +3,7 @@ description: Replay of a real PurpleSharp Kerberos password spray (4625/4771/476
 mitre: [T1110.003]
 severity: high
 weight: 1
+hours: after_hours
 entities:
   victim: "{{ pick_host('workstation') }}"
 steps:

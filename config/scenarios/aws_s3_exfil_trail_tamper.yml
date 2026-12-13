@@ -3,6 +3,7 @@ description: Stolen IAM Identity Center session used from abroad - S3 discovery,
 mitre: [T1550.001, T1619, T1530, T1562.001, T1562.008]
 severity: critical
 weight: 1
+hours: after_hours
 tags: [cloud, aws]
 entities:
   account: "{{ aws_account('prod') }}"

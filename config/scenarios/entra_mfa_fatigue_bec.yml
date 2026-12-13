@@ -3,6 +3,7 @@ description: MFA fatigue on a finance user, accepted push from abroad, attacker 
 mitre: [T1621, T1078.004, T1098.005, T1564.008, T1114.002, T1213.002, T1534]
 severity: critical
 weight: 2
+hours: office
 tags: [cloud, entra, m365]
 entities:
   victim: "{{ pick_user(department='Finance') }}"
